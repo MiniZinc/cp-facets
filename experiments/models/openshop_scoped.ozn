@@ -1,0 +1,6 @@
+output let {array [int] of string: X_INTRODUCED_2981_ = ["job_task_start = array2d(",show(jobs),", ",show(tasks),", ",show(job_task_start),");\n","objective = ",show(objective),";\n"]} in (X_INTRODUCED_2981_);
+int: objective;
+set of int: tasks = 1..10;
+set of int: jobs = 1..10;
+array [1..100] of int: X_INTRODUCED_16_;
+array [jobs,tasks] of int: job_task_start = array2d(1..10,1..10,X_INTRODUCED_16_);

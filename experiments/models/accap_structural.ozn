@@ -1,0 +1,7 @@
+output let {array [int] of string: X_INTRODUCED_226_ = ["yCoor = "++show(yCoor)++";\n","S = "++show(S)++";\n","D = "++show(D)++";\n","objective = "++show(objective)++";\n"]} in (X_INTRODUCED_226_);
+set of int: FLIGHT = 1..20;
+int: objective;
+int: D;
+set of int: AIRLINE = 1..3;
+array [AIRLINE] of int: S;
+array [FLIGHT] of int: yCoor;

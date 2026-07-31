@@ -1,0 +1,12 @@
+output let {array [int] of string: X_INTRODUCED_214_ = ["roster = "++show(roster)++";\n","week_days_oc = "++show(week_days_oc)++";\n","weekend_days_oc = "++show(weekend_days_oc)++";\n","adj_days = "++show(adj_days)++";\n","wed_before_weekend = "++show(wed_before_weekend)++";\n","week_day_bt = "++show(week_day_bt)++";\n","weekend_bt = "++show(weekend_bt)++";\n","objective = "++show(objective)++";\n"]} in (X_INTRODUCED_214_);
+int: num_days = 10;
+int: objective;
+int: weekend_bt;
+int: week_day_bt;
+set of int: weekend_days = {3,8};
+array [1..card(weekend_days)] of int: wed_before_weekend;
+array [1..num_days-1] of int: adj_days;
+set of int: staff = 1..4;
+array [staff] of int: weekend_days_oc;
+array [staff] of int: week_days_oc;
+array [1..num_days] of int: roster;

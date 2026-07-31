@@ -1,0 +1,8 @@
+Native on-demand chains (RQ4 re-run),Value
+Chains attempted (min/max instances),433
+Resolve to exact endpoints (native),159/433 (37%)
+"\quad domain >512, unencodable as rungs before","79 (to 2,014,326,921 values)"
+Oracle: endpoint = proven B&B optimum,155/156 (99%)
+Rung baseline sound (uncapped) resolutions,79
+"\quad capped resolutions, silently truncated",44/44 wrong (native correct)
+Native chain probes (median / max),13 / 56

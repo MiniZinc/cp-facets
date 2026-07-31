@@ -1,0 +1,8 @@
+Integer chain outcome (RQ4),Value
+Chains attempted (min/max instances),435
+\quad resolved in budget,79/435 (18%)
+\quad domain-capped (>512 rungs),274/435 (63%)
+\quad partial / timed out,63/435 (14%)
+Oracle v_{\min}/v_{\max}= proven optimum,79/79 (100%)
+Probes vs binary-search bound,0.79x (median)
+Chain time vs branch-and-bound,1.1x median (0.3--3.1x p10--p90)

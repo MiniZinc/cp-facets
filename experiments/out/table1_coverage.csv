@@ -1,0 +1,8 @@
+Stage,Instances,% of attempted,Dropped here
+Attempted,531,100%,
+Flattened,525,99%,-6 flatten failed/timeout
+Feasible (solution found),423,80%,-102 no solution in budget
+Candidates found,420,79%,-3 no candidates injected
+Classification returned,419,79%,-1 classification crashed/killed
+Classification completed,399,75%,"-20 cut off at the 60 s cap, nothing decided"
+>=1 open facet (navigable),386,73%,-13 all candidates forced (unique solution)

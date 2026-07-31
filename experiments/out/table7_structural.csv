@@ -1,0 +1,17 @@
+Model,Facet,Pattern,Status,Sound
+rcpsp,serialisable,P1 disjunctive,open,\checkmark
+rcpsp,half_resource,P2 cumulative,forced,--
+rcpsp,front_heavy,P3 count-cmp,open,\checkmark
+rcpsp,r1_leads,P3 count-cmp,open,\checkmark
+rcpsp,order_1_2_3,P5 ordering,forced,--
+rcpsp,spread_evenly,P4 gcc,open,\checkmark
+openshop,diag_serial,P1 disjunctive,open,\checkmark
+openshop,diag_first_half,P2 subset-fit,open,\checkmark
+openshop,m1_leads,P3 count-cmp,open,\checkmark
+openshop,job1_order,P5 ordering,open,\checkmark
+accap,subset_lower,P2 packing,open,\checkmark
+accap,a1_low,P3 count-cmp,open,\checkmark
+accap,stack_order,P5 ordering,open,\checkmark
+on-call,days_distinct,P6 all-diff,forced,--
+on-call,s1_more_weekends,P3 count-cmp,open,\checkmark
+on-call,balanced,P4 gcc,forced,--

@@ -1,0 +1,8 @@
+Phase & strategy,n,probes (med),probes (mean),"time (med, ms)",probes vs default,time vs default
+Classify & Bundled (default),279,2,7,89,1.00x,1.00x
+Classify & Phased per-candidate,279,10,12,196,1.83x,1.78x
+Classify & Per-candidate,279,16,17,252,2.67x,2.57x
+Weigh (strategy) & Phased per-candidate (default),278,86,80,1036,1.00x,1.00x
+Weigh (strategy) & Per-candidate,277,113,105,1195,1.16x,1.18x
+Weigh (method) & Co-occurrence (default),278,15,15,222,1.00x,1.00x
+Weigh (method) & Per-facet recompute,278,86,81,1054,5.65x,3.95x

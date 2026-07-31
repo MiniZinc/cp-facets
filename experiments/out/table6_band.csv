@@ -1,0 +1,13 @@
+Model,Instance,Opt,Incumbent,0%,1%,5%,10%,25%,worst (s)
+rcpsp,13,proved,78,18,19,19,19,19,18.7
+openshop,tai20-4,proved,1248,31,32,32,32,32,0.4
+accap,accap_instance6,proved,82,31,32,32,32,32,5.4
+steelmillslab,bench_2_19,budget,70,cap,cap,cap,cap,cap,60.0
+gbac,UD8-gbac,budget,8463,32,32,32,32,32,30.2
+on-call-rostering,2s-200d,budget,66,cap,cap,cap,cap,24,60.0
+carpet-cutting,cc_rnd_4_4,proved,570,20,22,22,22,22,0.0
+fjsp,med10,proved,908,26,32,32,32,32,0.2
+team-assignment,data2_6_15,budget,24815,32,32,32,32,32,4.5
+mrcpsp,j30_33_5,proved,48,4,4,30,32,32,0.2
+mspsp,medium_02,proved,15,28,28,32,32,32,0.0
+elitserien,handball9,proved,3,26,26,26,26,26,5.7

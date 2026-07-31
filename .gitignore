@@ -1,0 +1,7 @@
+# Python environment and caches — rebuilt from facet-eval/requirements.txt
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
