@@ -56,12 +56,9 @@ sys.path.insert(0, str(HERE / "analysis"))
 
 import common as C  # noqa: E402  (needs the path insert above)
 
-# Which measurements to check.  `common.py` picks the shipped `results/` by
-# default; honouring the env var here as well means this script and the
-# figure/table scripts always read the same directory.
-if os.environ.get("RESULTS_DIR"):
-    C.RESULTS = Path(os.environ["RESULTS_DIR"])
-
+# Which measurements to check: `common.py` resolves this through `config.py`,
+# so `RESULTS_DIR` selects the same directory here as for the figure scripts.
+#
 # The source tree the line counts are taken from: the repository this script
 # sits in, unless overridden.  `experiments/facet-eval/` -> repo root.
 SRC = Path(os.environ.get("HUUB_SRC", HERE.parents[1]))

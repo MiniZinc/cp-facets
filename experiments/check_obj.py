@@ -10,7 +10,9 @@ import os
 import collections
 import glob
 
-FZN = os.path.expanduser("~/Projects/cp-facets/fzn")
+import config
+
+FZN = str(config.FZN_CACHE)
 tags = ["atsp__instance1_0p05", "EchoSched__12-12-0-1_7",
         "collaborative-construction__37", "bacp__bacp-4"]
 for tag in tags:

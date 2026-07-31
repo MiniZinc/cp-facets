@@ -82,18 +82,22 @@ part = sorted(p for p, s in byp.items()
 none = sorted(p for p, s in byp.items() if not any(x == "ok" for x in s))
 
 # ---------------------------------------------------------------- segmentation
-# The load-bearing split, emitted once as a reusable per-problem artifact.
-seg_rows = []
-for p in sorted(PROB):
-    seg_rows.append([p, C.kind_of(p) or "",
-                     C.native_class(p),
-                     ";".join(C.globals_of(p)),
-                     ";".join(C.nonnative_globals(p))])
-import csv
-with open(C.OUT / "segmentation.csv", "w", newline="") as f:
-    w = csv.writer(f)
-    w.writerow(["problem", "kind", "native_class", "globals", "nonnative_globals"])
-    w.writerows(seg_rows)
+# A per-problem reference artifact, joining each problem's declared globals
+# against Huub's native propagator set. This is the ONE thing in the analysis
+# that needs the benchmark suite (it reads each problem's metadata.json), and
+# the suite is not shipped. Without BENCHMARKS_DIR the join is skipped and said
+# to be skipped — writing a file that reports every problem as having no
+# globals would look like data and be wrong.
+if C.HAVE_BENCH:
+    import csv
+    seg_rows = [[p, C.kind_of(p) or "", C.native_class(p),
+                 ";".join(C.globals_of(p)), ";".join(C.nonnative_globals(p))]
+                for p in sorted(PROB)]
+    with open(C.OUT / "segmentation.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["problem", "kind", "native_class", "globals",
+                    "nonnative_globals"])
+        w.writerows(seg_rows)
 
 cls_all = collections.Counter(C.native_class(p) for p in PROB)
 
@@ -212,14 +216,21 @@ dup = N - len({(r['problem'], r['instance']) for r in cov})
 print(f"   duplicate coverage keys                : {dup}")
 
 print("\n" + "#" * 68)
-print("# NATIVE / DECOMPOSED SEGMENTATION  (the load-bearing split)")
+print("# NATIVE / DECOMPOSED SEGMENTATION  (reference only)")
 print("#" * 68)
-print(f"   all {len(PROB)} problems : native {cls_all['native']} + "
-      f"no-global {cls_all['none']} = {cls_all['native'] + cls_all['none']} "
-      f"NATIVE-side  vs  decomposed {cls_all['decomposed']}")
-for name, probs in [("band-stage problems", band_probs),
-                    ("navigable (nav-ok)", nav_probs)]:
-    nat, dec, c = split(probs)
-    print(f"   {name:22} ({len(probs):3}): NATIVE {nat:3} "
-          f"(native {c['native']} + none {c['none']})  vs  DECOMPOSED {dec:3}")
-print("\n   segmentation.csv written for the figures to join on.")
+if not C.HAVE_BENCH:
+    print("   SKIPPED: needs the MiniZinc benchmark suite for each problem's")
+    print("   metadata.json. Set BENCHMARKS_DIR (see config.example.sh) to")
+    print("   regenerate segmentation.csv; nothing else in the analysis, and")
+    print("   no number in the paper, depends on it — the latency figures")
+    print("   segment by solve hardness, not by globals.")
+else:
+    print(f"   all {len(PROB)} problems : native {cls_all['native']} + "
+          f"no-global {cls_all['none']} = {cls_all['native'] + cls_all['none']} "
+          f"NATIVE-side  vs  decomposed {cls_all['decomposed']}")
+    for name, probs in [("band-stage problems", band_probs),
+                        ("navigable (nav-ok)", nav_probs)]:
+        nat, dec, c = split(probs)
+        print(f"   {name:22} ({len(probs):3}): NATIVE {nat:3} "
+              f"(native {c['native']} + none {c['none']})  vs  DECOMPOSED {dec:3}")
+    print("\n   segmentation.csv written.")

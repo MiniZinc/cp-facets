@@ -9,7 +9,7 @@ Emits results/structural.jsonl with three sub-stages:
   e8full    : Table 7 — per-facet open/forced/folded + joint time, full wrappers.
   e8sound   : both-polarity assert check on one instance (two-sidedness).
 
-Paths auto-detect laptop vs monster. Run:
+Paths come from config.py / config.example.sh. Run:
   <python> e8_structural.py            (all models)
   <python> e8_structural.py rcpsp      (one model)
 """
@@ -22,31 +22,16 @@ import sys
 import time
 from pathlib import Path
 
-HOME = Path.home()
+import config
+
 HERE = Path(__file__).resolve().parent
 MODELS = HERE / "models"
 
-
-def _first(cands, marker=None):
-    """First candidate that exists (or, if marker given, whose marker exists)."""
-    for p in cands:
-        if (p / marker).exists() if marker else p.exists():
-            return p
-    return cands[-1]
-
-
-MZN = _first([Path("/Applications/MiniZincIDE.app/Contents/Resources/minizinc"),
-              HOME / "Projects/Thornbill/MiniZincIDE-2.9.7-bundle-linux-x86_64/bin/minizinc"])
-# REPO must be the huub tree itself (marker: the huub minizinc library). On the
-# laptop that is the repo root; on monster it is ~/Projects/cp-facets/huub, NOT
-# HERE.parents[1] (= ~/Projects, which merely exists).
-REPO = _first([HERE.parents[1], HOME / "Projects/cp-facets/huub"],
-              marker="share/minizinc/huub")
-GLIB = REPO / "share/minizinc/huub"
-HUUB = REPO / "target/release/huub"
-BENCH = _first([HOME / "Programming/MiniZinc/minizinc-benchmarks/problems",
-                HOME / "Projects/Thornbill/minizinc-benchmarks/problems"])
-OUT = _first([HERE / "results", HOME / "Projects/cp-facets/results"])
+MZN = config.MINIZINC_BIN
+GLIB = config.HUUB_MZN_LIB
+HUUB = config.HUUB_BIN
+BENCH = config.BENCHMARKS_DIR
+OUT = config.RESULTS_DIR
 SCRATCH = Path(os.environ.get("TMPDIR", "/tmp")) / "e8work"
 SCRATCH.mkdir(parents=True, exist_ok=True)
 
@@ -174,7 +159,9 @@ def soundness(fzn, open_facets):
 
 
 def main():
+    config.require("HUUB_BIN", "HUUB_MZN_LIB", "MINIZINC_BIN", "BENCHMARKS_DIR")
     only = sys.argv[1] if len(sys.argv) > 1 else None
+    OUT.mkdir(parents=True, exist_ok=True)
     sink = open(OUT / "structural.jsonl", "a")
 
     def put(rec):

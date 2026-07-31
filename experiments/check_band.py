@@ -2,9 +2,10 @@
 """Diagnose the band stage: is a missing incumbent genuine, or recoverable?"""
 import collections
 import json
-import os
 
-R = os.path.expanduser("~/Projects/cp-facets/results")
+import config
+
+R = str(config.RESULTS_DIR)
 cov = {(r["problem"], r["instance"]): r
        for r in map(json.loads, open(f"{R}/coverage.jsonl"))}
 band = [json.loads(l) for l in open(f"{R}/band.jsonl")]

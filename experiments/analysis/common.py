@@ -9,26 +9,33 @@ Design goals mirroring the harness scripts:
     joining each problem's metadata `globals` against Huub's native propagator
     set, so every latency figure segments the same way.
 
-Paths auto-detect so the same code runs on the laptop and on monster.
+Paths come from `config.py` (i.e. from the environment, with defaults that need
+no configuration): `RESULTS_DIR` selects the measurements, and everything here
+works against the shipped `results/` with no solver, no MiniZinc and no
+benchmark suite. `BENCHMARKS_DIR` is optional and used only by the
+native-vs-decomposed join below, which degrades to `none` without it.
 """
 import json
 import os
 import statistics
+import sys
 from pathlib import Path
 
 # ---------------------------------------------------------------- paths
 EVAL = Path(__file__).resolve().parents[1]          # experiments/facet-eval
-RESULTS = EVAL / "results"
-if not RESULTS.exists():                            # monster layout fallback
-    RESULTS = Path.home() / "Projects/cp-facets/results"
-OUT = EVAL / "out"
+sys.path.insert(0, str(EVAL))
+import config  # noqa: E402  (needs the path insert above)
+
+RESULTS = config.RESULTS_DIR
+OUT = config.OUT_DIR
 OUT.mkdir(parents=True, exist_ok=True)
 
-_BENCH_CANDIDATES = [
-    Path.home() / "Programming/MiniZinc/minizinc-benchmarks/problems",
-    Path.home() / "Projects/Thornbill/minizinc-benchmarks/problems",
-]
-BENCH = next((p for p in _BENCH_CANDIDATES if p.exists()), None)
+# The benchmark suite is OPTIONAL and used only by the globals join below,
+# which reads each problem's metadata.json. It is not shipped (it is public and
+# cited), so without BENCHMARKS_DIR the join is unavailable — and says so,
+# rather than quietly reporting every problem as having no globals.
+BENCH = config.BENCHMARKS_DIR
+HAVE_BENCH = BENCH is not None and BENCH.exists()
 
 # ---------------------------------------------------------------- loading
 def exists(stage_file):
@@ -90,7 +97,10 @@ def kind_of(problem):
 
 def native_class(problem):
     """Three-way: 'none' (no globals), 'native' (all globals native), or
-    'decomposed' (>=1 non-native global)."""
+    'decomposed' (>=1 non-native global) — or 'unknown' without the suite,
+    which is NOT the same as 'none' and must not be reported as it."""
+    if not HAVE_BENCH:
+        return "unknown"
     g = globals_of(problem)
     if not g:
         return "none"

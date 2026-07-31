@@ -10,11 +10,12 @@ Populations (see census.py for the full reconciliation):
 """
 import json
 import math
-import os
 import statistics
 import collections
 
-R = os.path.expanduser("~/Projects/cp-facets/results")
+import config
+
+R = str(config.RESULTS_DIR)
 
 
 def load(name, stage=None):

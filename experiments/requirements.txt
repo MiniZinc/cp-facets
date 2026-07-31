@@ -1,0 +1,16 @@
+# Python dependencies for the figure and table scripts under analysis/.
+#
+#   python3 -m venv .venv
+#   .venv/bin/pip install -r requirements.txt
+#   cd analysis && ../.venv/bin/python table1_coverage.py
+#
+# The harness itself (run.py, inject.py, census.py, e8_structural.py) and
+# verify_claims.py use only the standard library, so every published NUMBER can
+# be rechecked with no installation at all — these two are needed only to
+# redraw the figures.
+#
+# Lower bounds, not pins: the published figures were drawn with numpy 2.5.1 and
+# matplotlib 3.11.1 on Python 3.14 (see INFRASTRUCTURE.md). Nothing here depends
+# on version-specific behaviour; any reasonably recent pair reproduces them.
+numpy>=1.24
+matplotlib>=3.7

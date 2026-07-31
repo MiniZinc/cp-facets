@@ -19,8 +19,12 @@ valuable results:
   ablate     E6  what the accelerators buy: the classification and weighing
                  strategies, and the weighing method (scope with --problems)
 
-Timed runs are pinned one-per-physical-core; a calibration stage re-runs a
-sample serially to quantify any inflation from running them in parallel.
+Timed runs can be pinned one-per-physical-core (`TASKSET_CORES`, off by
+default); the published run pinned them so that no two shared an SMT sibling.
+
+Every path comes from `config.py` / `config.example.sh`. Re-running the sweep
+needs a built solver, MiniZinc and the benchmark suite; *analysing* the shipped
+measurements needs none of them — see `verify_claims.py` and `analysis/`.
 """
 import argparse
 import json
@@ -36,29 +40,41 @@ import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+import config
 import inject
 
-HOME = Path.home()
-ROOT = HOME / "Projects/cp-facets"
-HUUB = ROOT / "huub/target/release/huub"
-GLIB = ROOT / "huub/share/minizinc/huub"
-MZN = HOME / "Projects/Thornbill/MiniZincIDE-2.9.7-bundle-linux-x86_64/bin/minizinc"
-BENCH = HOME / "Projects/Thornbill/minizinc-benchmarks/problems"
-OUT = ROOT / "results"
-FZN = ROOT / "fzn"          # flatten cache, shared by every stage
+# Every path comes from config.py, which reads the environment with defaults
+# that need no configuration in the layouts this ships in. See
+# `config.example.sh` for the variables and the values the published run used.
+HUUB = config.HUUB_BIN
+GLIB = config.HUUB_MZN_LIB
+MZN = config.MINIZINC_BIN
+BENCH = config.BENCHMARKS_DIR
+OUT = config.RESULTS_DIR
+FZN = config.FZN_CACHE      # flatten cache, shared by every stage
 
-# Physical cores on the 5950X are the even lanes; avoid SMT siblings when timing.
-CORES = [c for c in range(0, 32, 2)]
+# Cores to pin timed runs to, one job per core. The published run used the
+# 5950X's physical cores (its even lanes, `TASKSET_CORES=0-31:2`), so that no
+# two timed runs shared an SMT sibling. Empty is the default and means no
+# pinning, which is what makes the harness runnable off Linux; it changes
+# absolute latencies under load, not the shape of the distribution.
+CORES = config.TASKSET_CORES
 
-FLATTEN_TIMEOUT = 300
-SOLVE_BUDGET = 300          # E7 stage-1 optimisation budget
-FACET_TIMEOUT = 120
+# Budgets, unchanged from the published run — every number in the paper is
+# conditioned on these. Each names the experiment it belongs to.
+FLATTEN_TIMEOUT = 300       # every stage: wall limit on `minizinc -c`
+SOLVE_BUDGET = 300          # E7/band stage-1 optimisation budget
+FACET_TIMEOUT = 120         # E1/E2/E4/E7: wall limit on a one-shot facet run
 FACET_CAP = 60              # `-t` given to every facet run (the internal cap)
 # A classification that hits the internal cap reports only what it proved and
 # drops the undecided candidates, so its facet count is a LOWER BOUND, not a
 # measurement. `mark_censoring` allows 5% slack against whichever cap applies.
-TOLERANCES = [0.0, 0.01, 0.05, 0.10, 0.25]
-K_SWEEP = [8, 16, 32, 64, 128, 256]
+SOLUTION_BUDGET = 30        # every stage: budget for the FIRST solution, which
+                            # is what decides whether an instance is feasible at
+                            # all (the paper's 423). Not to be confused with
+                            # FACET_CAP above, which caps classification.
+TOLERANCES = [0.0, 0.01, 0.05, 0.10, 0.25]   # E7/band: near-optimal tolerances
+K_SWEEP = [8, 16, 32, 64, 128, 256]          # E2/scaling: candidate counts
 # E3 navigation walks (plan §5): five independent walks of up to ten asserts,
 # at the reference candidate count. NAV_K is a cap, not a requirement — an
 # instance with fewer output variables simply gets fewer candidates, which is
@@ -109,7 +125,11 @@ def log(msg):
 
 
 def run(cmd, timeout, core=None):
-    """Run a command, never raising. Returns (rc, stdout, elapsed, timed_out)."""
+    """Run a command, never raising. Returns (rc, stdout, elapsed, timed_out).
+
+    `core` is None unless TASKSET_CORES asked for pinning, in which case the
+    command is wrapped in `taskset` (Linux only — config.py checks for it).
+    """
     if core is not None:
         cmd = ["taskset", "-c", str(core)] + cmd
     t0 = time.time()
@@ -248,8 +268,13 @@ def chains_from(text):
 
 # ---------------------------------------------------------------- selection
 
-def instances(problem):
-    """Smallest / median / largest curated instance, skipping oversized data."""
+def curated_files(problem):
+    """The problem's curated data files, size-sorted, oversized ones dropped.
+
+    Factored out of `instances()` so `census.py` can label each selection
+    (smallest / median / largest) against exactly the list the harness picked
+    from, rather than re-deriving it and drifting.
+    """
     d = BENCH / problem
     meta_p = d / "metadata.json"
     if not meta_p.exists():
@@ -276,10 +301,22 @@ def instances(problem):
         p = d / "data" / base
         if p.exists() and p.stat().st_size <= MAX_DATA_BYTES:
             files.append(p)
+    files.sort(key=lambda p: p.stat().st_size)
+    return files
+
+
+# Which positions in that sorted list are kept, and what to call them.
+SELECTION_ROLES = (("smallest", lambda n: 0),
+                   ("median", lambda n: n // 2),
+                   ("largest", lambda n: n - 1))
+
+
+def instances(problem):
+    """Smallest / median / largest curated instance, skipping oversized data."""
+    files = curated_files(problem)
     if not files:
         return []
-    files.sort(key=lambda p: p.stat().st_size)
-    picks = {files[0], files[len(files) // 2], files[-1]}
+    picks = {files[pos(len(files))] for _, pos in SELECTION_ROLES}
     return sorted(picks, key=lambda p: p.stat().st_size)
 
 
@@ -296,6 +333,7 @@ def kind_of(problem):
 
 
 def all_problems():
+    config.require("BENCHMARKS_DIR")
     return sorted(p.name for p in BENCH.iterdir() if (p / "metadata.json").exists())
 
 
@@ -326,7 +364,7 @@ def flatten(problem, data, core=None):
 
 # ---------------------------------------------------------------- stages
 
-def first_solution(path, core, budget=30):
+def first_solution(path, core, budget=SOLUTION_BUDGET):
     """Any solution of the satisfaction relaxation of `path`.
 
     Returns `(solution, elapsed, timed_out, unsat)`. `unsat` distinguishes the
@@ -994,6 +1032,10 @@ def main():
                          "bypassing the size cap and normal selection")
     a = ap.parse_args()
 
+    # Fail by name, before any work, if the tree is not configured to run the
+    # sweep. The analysis path needs none of this — see config.py.
+    config.require("HUUB_BIN", "HUUB_MZN_LIB", "MINIZINC_BIN", "BENCHMARKS_DIR")
+
     OUT.mkdir(parents=True, exist_ok=True)
     FZN.mkdir(parents=True, exist_ok=True)
     deadline = time.time() + a.hours * 3600
@@ -1035,7 +1077,8 @@ def main():
             # stage's sink means it is done.
             if sink.has_instance(p, data.stem):
                 continue
-            jobs.append((stage, p, str(data), CORES[len(jobs) % len(CORES)]))
+            core = CORES[len(jobs) % len(CORES)] if CORES else None
+            jobs.append((stage, p, str(data), core))
         log(f"stage {stage}: {len(jobs)} jobs queued")
         if not jobs:
             continue

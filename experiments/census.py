@@ -11,16 +11,26 @@ populations are named explicitly:
 Discrepancies between A*3, B and C are expected and are reported, not hidden:
 some problems have <3 curated instances, some instances exceed the size cap,
 and a stage only runs on the subset that reached it.
+
+    python3 census.py              # the reconciliation (needs BENCHMARKS_DIR)
+    python3 census.py --csv        # (re)write instances.csv, the shipped manifest
+
+`instances.csv` pins WHICH instances were measured and WHY each was chosen, so
+the selection is checkable without the benchmark suite — which is public and
+cited rather than shipped.
 """
+import argparse
+import csv
 import json
 import os
 import sys
 
 # Import the harness's own selection logic so the census matches what ran.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config  # noqa: E402
 import run as H  # noqa: E402
 
-R = os.path.expanduser("~/Projects/cp-facets/results")
+R = str(config.RESULTS_DIR)
 
 
 def load(name):
@@ -30,7 +40,69 @@ def load(name):
     return [json.loads(l) for l in open(p)]
 
 
+def selection_roles(problem):
+    """Why each selected instance was selected.
+
+    `run.py:instances()` sorts a problem's curated data files by size and keeps
+    `{first, middle, last}` — smallest, median, largest. With fewer than three
+    files those collapse onto the same file, which is why some rows carry more
+    than one role and why 178 problems yield 529 rather than 534 instances.
+    Mirrors run.py rather than re-deriving it, so the manifest cannot drift
+    from what actually ran.
+    """
+    picked = H.instances(problem)             # the harness's own selection
+    files = H.curated_files(problem)          # the list it picked FROM
+    if not picked or not files:
+        return {}
+    roles = {}
+    for role, pos in H.SELECTION_ROLES:
+        roles.setdefault(files[pos(len(files))].stem, []).append(role)
+    return {p.stem: (p, roles.get(p.stem, ["selected"])) for p in picked}
+
+
+def write_instances_csv(out_path):
+    """The shipped manifest of every measured (problem, instance) pair."""
+    cov = load("coverage")
+    measured = {(r["problem"], r["instance"]) for r in cov}
+    status = {(r["problem"], r["instance"]): r.get("status") for r in cov}
+    rows = []
+    for problem in sorted({p for p, _ in measured}):
+        sel = selection_roles(problem)
+        for _, inst in sorted((pi for pi in measured if pi[0] == problem)):
+            entry = sel.get(inst)
+            if entry:
+                path, roles = entry
+                reason = "+".join(roles)
+                size = path.stat().st_size
+            else:
+                # Measured but outside the policy selection: pulled back in
+                # with `run.py --force` so that all 178 problems appear.
+                reason = "forced (over the 5MB cap)"
+                p = H.BENCH / problem / "data" / f"{inst}.json"
+                size = p.stat().st_size if p.exists() else ""
+            rows.append([problem, inst, size, reason, status.get((problem, inst), "")])
+    with open(out_path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["problem", "instance", "data_bytes", "selection_reason",
+                    "coverage_status"])
+        w.writerows(rows)
+    forced = sum(1 for r in rows if r[3].startswith("forced"))
+    print(f"wrote {out_path}: {len(rows)} measured (problem, instance) pairs "
+          f"across {len({r[0] for r in rows})} problems "
+          f"({len(rows) - forced} by the size policy, {forced} forced)")
+
+
 def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--csv", nargs="?", const="instances.csv", default=None,
+                    metavar="PATH", help="write the instances.csv manifest")
+    a = ap.parse_args()
+    if a.csv:
+        write_instances_csv(
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), a.csv)
+            if not os.path.isabs(a.csv) else a.csv)
+        return
+
     # ---- A: eligible problems ----------------------------------------
     problems = H.all_problems()
     print(f"A  problems with metadata.json (eligible universe): {len(problems)}")
