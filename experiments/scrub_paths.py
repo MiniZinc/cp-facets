@@ -29,35 +29,40 @@ import sys
 
 import config
 
-# Ordered longest-prefix-first: the huub binary sits under the cp-facets tree,
-# so it has to be replaced before the tree itself.
+# Paths are matched by SHAPE, not by literal string: a home directory under
+# `/home/<user>` or `/Users/<user>`, any number of intermediate directories,
+# ending in a tail that identifies which harness variable it was. Writing the
+# author's actual paths here would defeat the point of the script — the table
+# has to be readable in the archive without naming anyone.
+#
+# Ordered longest-tail-first, since the huub binary lives inside the tree.
+_HOME = r"/(?:home|Users)/[^/\s'\"]+(?:/[^/\s'\"]+)*?"
 PREFIXES = [
-    ("/home/guido/Projects/cp-facets/huub/target/release/huub", "$HUUB_BIN"),
-    ("/home/guido/Projects/cp-facets/huub/share/minizinc/huub", "$HUUB_MZN_LIB"),
-    ("/home/guido/Projects/Thornbill/minizinc-benchmarks/problems", "$BENCHMARKS_DIR"),
-    ("/home/guido/Projects/cp-facets/fzn", "$FZN_CACHE"),
-    ("/home/guido/Projects/cp-facets/results", "$RESULTS_DIR"),
-    ("/home/guido/Projects/cp-facets/huub", "$HUUB_SRC"),
-    ("/home/guido/Projects/cp-facets", "$ROOT"),
+    (rf"{_HOME}/target/release/huub", "$HUUB_BIN"),
+    (rf"{_HOME}/share/minizinc/huub", "$HUUB_MZN_LIB"),
+    (rf"{_HOME}/minizinc-benchmarks/problems", "$BENCHMARKS_DIR"),
+    (rf"{_HOME}/bin/minizinc", "$MINIZINC_BIN"),
+    (rf"{_HOME}/fzn", "$FZN_CACHE"),
+    (rf"{_HOME}/results", "$RESULTS_DIR"),
 ]
 
-# Anything still looking like a personal path after the rewrite is a leak the
+# Anything still looking like a home directory after the rewrite is a leak the
 # table above does not cover, and must be looked at by hand rather than guessed
-# at. `--check` fails on these.
-RESIDUE = re.compile(r"/(home|Users)/[A-Za-z0-9_.-]+")
+# at — a wrong automatic substitution would corrupt a record's meaning while
+# looking tidy. `--check` fails on these and prints them.
+RESIDUE = re.compile(r"/(?:home|Users)/[A-Za-z0-9_.-]+")
 
 # Files worth scrubbing: the measurements, plus the harness's own logs.
 PATTERNS = ("*.jsonl", "*.log", "*.txt")
 
 
 def scrub(text):
-    """Apply the prefix map. Returns (new_text, {prefix: count})."""
+    """Apply the prefix map. Returns (new_text, {variable: count})."""
     hits = {}
-    for old, new in PREFIXES:
-        n = text.count(old)
+    for pattern, var in PREFIXES:
+        text, n = re.subn(pattern, var.replace("\\", "\\\\"), text)
         if n:
-            hits[old] = n
-            text = text.replace(old, new)
+            hits[var] = n
     return text, hits
 
 
@@ -84,7 +89,7 @@ def main():
         status = []
         if hits:
             changed += 1
-            status += [f"{n}x {old}" for old, n in hits.items()]
+            status += [f"{n}x -> {var}" for var, n in hits.items()]
         if left:
             residue += 1
             status.append(f"UNMAPPED: {', '.join(left)}")
