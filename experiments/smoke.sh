@@ -12,11 +12,17 @@
 #   B  A THREE-PROBLEM SWEEP through the real harness, into a scratch results
 #      directory that cannot touch the published data. Needs a built huub,
 #      MiniZinc and the benchmark suite; skipped with an explanation if any is
-#      missing. Roughly 10-15 minutes.
+#      missing. Roughly 15 minutes: the nav stage dominates, and its
+#      per-instance budget means the --hours cap can only stop it between
+#      instances, so the chain stage may not be reached at all. That is the
+#      harness behaving as designed, and the log says so.
 #
 # Exit status is non-zero if anything that ran, failed.
 
 set -u
+# `| head` must not mask a failing python: without pipefail every check
+# below would report the status of `head` instead.
+set -o pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE" || exit 2
 rc=0

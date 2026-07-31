@@ -59,9 +59,16 @@ import common as C  # noqa: E402  (needs the path insert above)
 # Which measurements to check: `common.py` resolves this through `config.py`,
 # so `RESULTS_DIR` selects the same directory here as for the figure scripts.
 #
-# The source tree the line counts are taken from: the repository this script
-# sits in, unless overridden.  `experiments/facet-eval/` -> repo root.
-SRC = Path(os.environ.get("HUUB_SRC", HERE.parents[1]))
+# The source tree the line counts are taken from.  Two layouts work without
+# configuration, the same two `config.py` resolves the solver in: this
+# directory INSIDE the checkout (how the work was done), and this directory
+# BESIDE an unpacked `huub/` (how the supplement is laid out, once `setup.sh`
+# has applied the patch).  `HUUB_SRC` overrides both.
+_MARKER = "crates/huub/src/facet.rs"
+_CANDIDATES = [HERE.parents[1], HERE.parents[1] / "huub",
+               HERE.parents[0] / "huub", HERE.parents[2] / "huub"]
+SRC = Path(os.environ["HUUB_SRC"]) if os.environ.get("HUUB_SRC") else next(
+    (p for p in _CANDIDATES if (p / _MARKER).exists()), HERE.parents[1])
 
 
 # --------------------------------------------------------------------------
@@ -182,27 +189,44 @@ def count_rust(path):
     return len(text), len(code)
 
 
+def _count_added(diff_text, paths):
+    """(lines, code) added to `paths` by a unified diff."""
+    added, current = [], None
+    for line in diff_text.splitlines():
+        if line.startswith("diff --git "):
+            current = line.split(" b/")[-1]
+        elif line.startswith("+") and not line.startswith("+++"):
+            if current is None or any(current == p or current.startswith(p)
+                                      for p in paths):
+                added.append(line[1:])
+    code = [l for l in added if l.strip() and not l.strip().startswith("//")]
+    return len(added), len(code)
+
+
 def added_lines(paths):
-    """(lines, code) the working tree adds to `paths` over the base commit.
+    """(lines, code) the patched tree adds to `paths` over the base commit.
 
     Counted the same way as `count_rust`: `code` drops blank and whole-line
-    `//` additions, so both halves of a total are in the same unit.  Returns
-    None when the comparison cannot be made (no git, or the base commit is
-    absent from the checkout) — the archive ships `facets.patch`, so a
-    reviewer can always get the same number with `diffstat facets.patch`.
+    `//` additions, so both halves of a total are in the same unit.
+
+    Two sources, so the number is reproducible from a git checkout AND from the
+    archive, which has no repository: `git diff` against the base commit, or
+    failing that `facets.patch`, which sits beside this directory in the
+    supplement and is the same diff.  Returns None if neither is available.
     """
     try:
         out = subprocess.run(
             ["git", "-C", str(SRC), "diff", "--unified=0", BASE_COMMIT, "--", *paths],
             capture_output=True, text=True, timeout=30)
-        if out.returncode != 0:
-            return None
+        if out.returncode == 0:
+            return _count_added(out.stdout, paths)
     except Exception:
-        return None
-    added = [l[1:] for l in out.stdout.splitlines()
-             if l.startswith("+") and not l.startswith("+++")]
-    code = [l for l in added if l.strip() and not l.strip().startswith("//")]
-    return len(added), len(code)
+        pass
+    for cand in (HERE.parent / "facets.patch", SRC.parent / "facets.patch",
+                 HERE / "facets.patch"):
+        if cand.exists():
+            return _count_added(cand.read_text(errors="replace"), paths)
+    return None
 
 
 def check_loc():

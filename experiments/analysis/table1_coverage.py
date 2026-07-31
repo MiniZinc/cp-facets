@@ -101,10 +101,14 @@ if C.HAVE_BENCH:
 
 cls_all = collections.Counter(C.native_class(p) for p in PROB)
 
-# native/decomposed over the subset that actually carries latency data:
-# band problems (min/max) and navigable problems.
-band_probs = {r["problem"] for r in C.load("band", "band")}
-nav_probs = {r["problem"] for r in C.load("scaling", "nav") if r["status"] == "ok"}
+# native/decomposed over the subset that actually carries latency data: band
+# problems (min/max) and navigable problems. Guarded, because a partial run —
+# a resumed sweep, or smoke.sh's three-problem pass — legitimately has coverage
+# without the later stages, and this table is about coverage.
+band_probs = ({r["problem"] for r in C.load("band", "band")}
+              if C.exists("band") else set())
+nav_probs = ({r["problem"] for r in C.load("scaling", "nav")
+              if r["status"] == "ok"} if C.exists("scaling") else set())
 def split(probs):
     c = collections.Counter(C.native_class(p) for p in probs)
     nat = c["native"] + c["none"]
