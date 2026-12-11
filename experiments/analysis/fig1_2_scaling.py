@@ -8,7 +8,7 @@ Fig 1B: probes vs k (median + IQR) with a linear-in-k reference — probes grow
 Fig 2 : classification time vs instance size (constraints) at k=32, coloured by
         solve hardness — cost tracks hardness, not raw size.
 
-Run: experiments/facet-eval/.venv/bin/python analysis/fig1_2_scaling.py
+Run: experiments/.venv/bin/python analysis/fig1_2_scaling.py
 """
 import statistics as st
 

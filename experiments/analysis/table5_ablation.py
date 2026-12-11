@@ -15,7 +15,7 @@ Ratios are computed per instance against the shipped default (classification:
 bundled; weighing strategy: phased; weighing method: co-occurrence) and then
 aggregated, so a handful of hard instances cannot dominate the summary.
 
-Run: experiments/facet-eval/.venv/bin/python analysis/table5_ablation.py
+Run: experiments/.venv/bin/python analysis/table5_ablation.py
 """
 import collections
 import statistics as st

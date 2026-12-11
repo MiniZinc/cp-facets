@@ -9,7 +9,7 @@ Table 2  (outcomes): the honest funnel — how many chains resolve, are
 Table 2b (examples): per-problem resolved chains spanning the timing range,
        including the slow-tail `honesty' cases. Full 79-row set -> CSV.
 
-Run: experiments/facet-eval/.venv/bin/python analysis/fig4_chains.py
+Run: experiments/.venv/bin/python analysis/fig4_chains.py
 """
 import csv
 import math

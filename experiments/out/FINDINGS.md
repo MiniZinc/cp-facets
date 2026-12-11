@@ -10,7 +10,7 @@ by `verify_claims.py`.
 script prints its own denominators. To rebuild everything:
 
 ```
-cd experiments/facet-eval/analysis && for s in table1_coverage fig1_2_scaling \
+cd experiments/analysis && for s in table1_coverage fig1_2_scaling \
   fig3_nav fig4_chains e4_native_compare fig5_6_band table3_weighing \
   fig7_table7_structural; do ../.venv/bin/python $s.py; done
 ```

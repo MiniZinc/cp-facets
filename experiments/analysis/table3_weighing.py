@@ -9,7 +9,7 @@ rather than ratios of medians, so a few slow instances cannot carry them.
 The two methods are result-identical by construction; the harness records each
 run's weight line, so this script verifies that at scale instead of assuming it.
 
-Run: experiments/facet-eval/.venv/bin/python analysis/table3_weighing.py
+Run: experiments/.venv/bin/python analysis/table3_weighing.py
 """
 import collections
 import statistics as st

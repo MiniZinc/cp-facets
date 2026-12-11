@@ -15,7 +15,7 @@ internal cap and returned a partial/empty facet count (facetTime>=57s). Those
 counts are unreliable, so the FREEDOM analysis uses only completed runs; the
 LATENCY analysis keeps them (they legitimately sit at the cap).
 
-Run: experiments/facet-eval/.venv/bin/python analysis/fig5_6_band.py
+Run: experiments/.venv/bin/python analysis/fig5_6_band.py
 """
 import collections
 import statistics as st

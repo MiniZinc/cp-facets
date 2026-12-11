@@ -8,7 +8,7 @@ Reports the headline "chains fixed" numbers: resolution rate, how many
 previously domain-capped chains now resolve, endpoint exactness against the
 branch-and-bound optimum, and probe cost. Emits table2b_chains_native.{tex,csv}.
 
-Run: experiments/facet-eval/.venv/bin/python analysis/e4_native_compare.py
+Run: experiments/.venv/bin/python analysis/e4_native_compare.py
 """
 import collections
 import math

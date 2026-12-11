@@ -1,0 +1,3 @@
+[submodule "huub"]
+	path = huub
+	url = https://github.com/guidotack/huub-facets.git

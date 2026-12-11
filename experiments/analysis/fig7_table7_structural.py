@@ -9,7 +9,7 @@ Table 7: per model x facet — open / forced / folded at the +5% band, plus the
         both-polarity soundness check (load-bearing: a silently half-reified
         global would give confidently wrong answers).
 
-Run: experiments/facet-eval/.venv/bin/python analysis/fig7_table7_structural.py
+Run: experiments/.venv/bin/python analysis/fig7_table7_structural.py
 """
 import collections
 

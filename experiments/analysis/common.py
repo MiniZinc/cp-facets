@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 # ---------------------------------------------------------------- paths
-EVAL = Path(__file__).resolve().parents[1]          # experiments/facet-eval
+EVAL = Path(__file__).resolve().parents[1]          # experiments/
 sys.path.insert(0, str(EVAL))
 import config  # noqa: E402  (needs the path insert above)
 import benchmark_errata  # noqa: E402

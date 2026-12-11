@@ -7,7 +7,7 @@ Fig 3B: per-step latency vs stack depth (median + IQR) — the predicted decline
 Table 4: fraction of steps per interactivity band (pooled + by hardness) — the
         headline number.
 
-Run: experiments/facet-eval/.venv/bin/python analysis/fig3_nav.py
+Run: experiments/.venv/bin/python analysis/fig3_nav.py
 """
 import collections
 import statistics as st

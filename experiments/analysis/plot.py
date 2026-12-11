@@ -3,7 +3,7 @@
 
 Palette is the validated dataviz reference (categorical slots 1..8); the easy/
 hard split uses slots 1 (blue) and 2 (orange), which pass all CVD/contrast gates
-as an adjacent pair. Run under the venv python: experiments/facet-eval/.venv.
+as an adjacent pair. Run under the venv python: experiments/.venv.
 """
 import matplotlib
 matplotlib.use("Agg")

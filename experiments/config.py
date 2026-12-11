@@ -34,7 +34,7 @@ import shutil
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent          # experiments/facet-eval
+HERE = Path(__file__).resolve().parent          # experiments/
 
 
 def _env(name):
@@ -46,11 +46,12 @@ def _first(candidates):
     return next((p for p in candidates if p and p.exists()), None)
 
 
-# The patched Huub checkout.  Two layouts are supported without configuration:
-# `experiments/` inside the checkout (how the work was done), and `experiments/`
-# beside an unpacked `huub/` (how the supplement is laid out).  Anything else
-# sets HUUB_BIN and HUUB_MZN_LIB explicitly.
-_TREES = [HERE.parents[1], HERE.parents[1] / "huub", HERE.parents[2] / "huub"]
+# The Huub checkout with the facets engine.  In this repository it is the
+# `huub/` submodule beside `experiments/`; the other candidates cover the layout
+# the work was originally done in (`experiments/facet-eval/` inside the Huub
+# checkout).  Anything else sets HUUB_BIN and HUUB_MZN_LIB explicitly.
+_TREES = [HERE.parent / "huub", HERE.parents[1], HERE.parents[1] / "huub",
+          HERE.parents[2] / "huub"]
 
 # ---------------------------------------------------------------- data
 # Defaults chosen so the analysis works out of the box.
@@ -157,7 +158,7 @@ def describe():
 
 
 if __name__ == "__main__":
-    print("facet-eval configuration\n")
+    print("experiments configuration\n")
     print(describe())
     print()
     have_analysis = RESULTS_DIR.exists() and any(RESULTS_DIR.glob("*.jsonl"))
