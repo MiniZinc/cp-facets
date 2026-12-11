@@ -3,49 +3,49 @@ Facet exploration: 8 candidates, 5 facets. Type 'help' for commands.
 # --- Classification and weights on the full instance (paper: facets, weights)
 facet> list
 Facets (5):
-  [0] use_v3 — the small van v3 is used
-  [1] same_AD — customers A and D share a van
-  [2] same_CF — customers C and F share a van
-  [3] same_AF — customers A and F share a van
-  [4] F_on_v1 — the heavy customer F rides on van v1
+  [0] use(v3) — the small van v3 is used
+  [1] A~D — customers A and D share a van
+  [2] C~F — customers C and F share a van
+  [3] A~F — customers A and F share a van
+  [4] F→v1 — the heavy customer F rides on van v1
 Facet chains (2):
   cost: brave range [20, 32], facets cost <= 20 .. cost <= 31 (12 facets) — total distance driven
   spread: brave range [0, 2], facets spread <= 0 .. spread <= 1 (2 facets) — violation of alldifferent(A, C, D)
 facet> weights
 Facet weights (5 facets, up to 50 probes; weight = facets removed):
   true  false  facet
-     4      1  [2] same_CF
-     4      1  [3] same_AF
-     2      1  [1] same_AD
-     1      2  [0] use_v3
-     1      3  [4] F_on_v1
+     4      1  [2] C~F
+     4      1  [3] A~F
+     2      1  [1] A~D
+     1      2  [0] use(v3)
+     1      3  [4] F→v1
 
 # --- Step 1: leave the small van at home (paper: navigation step)
 facet> assert 0 false
-Asserted [0] use_v3 = false: 3 facets remain (2 removed: 2 forced false).
+Asserted [0] use(v3) = false: 3 facets remain (2 removed: 2 forced false).
 facet> why
-Most recent assertion: [0] use_v3 = false (2 facets removed).
-  now forced false (non-brave): [0] use_v3, [2] same_CF
+Most recent assertion: [0] use(v3) = false (2 facets removed).
+  now forced false (non-brave): [0] use(v3), [2] C~F
 
 # --- Step 2a: keep customers A and D together
 facet> assert 1
-Asserted [1] same_AD = true: 1 facets remain (2 removed: 1 forced true, 1 forced false).
+Asserted [1] A~D = true: 1 facets remain (2 removed: 1 forced true, 1 forced false).
 facet> status
-Stack (depth 2): use_v3=false, same_AD=true
+Stack (depth 2): use(v3)=false, A~D=true
 1 facets.
 
 # --- Want C and F together: blocked on this track (paper: redirection)
 facet> assert 2
-candidate [2] same_CF is not a current facet
+candidate [2] C~F is not a current facet
 
 # --- Redirection: dropping the FIRST step (not the last) makes it possible
 facet> reset
 Stack is empty.
 5 facets.
 facet> assert 1
-Asserted [1] same_AD = true: 3 facets remain (2 removed: 1 forced true, 1 forced false).
+Asserted [1] A~D = true: 3 facets remain (2 removed: 1 forced true, 1 forced false).
 facet> assert 2
-Asserted [2] same_CF = true: 0 facets remain (3 removed: 3 forced true).
+Asserted [2] C~F = true: 0 facets remain (3 removed: 3 forced true).
 facet> solution
 spread = 1;
 veh = [2,3,1,2,3,1];
@@ -56,23 +56,23 @@ facet> reset
 Stack is empty.
 5 facets.
 facet> assert 0 false
-Asserted [0] use_v3 = false: 3 facets remain (2 removed: 2 forced false).
+Asserted [0] use(v3) = false: 3 facets remain (2 removed: 2 forced false).
 facet> assert 1 false
-Asserted [1] same_AD = false: 0 facets remain (3 removed: 2 forced true, 1 forced false).
+Asserted [1] A~D = false: 0 facets remain (3 removed: 2 forced true, 1 forced false).
 facet> status
-Stack (depth 2): use_v3=false, same_AD=false
+Stack (depth 2): use(v3)=false, A~D=false
 0 facets.
 
-# --- Want A and F apart (not same_AF): blocked; two different redirections exist
+# --- Want A and F apart (not A~F): blocked; two different redirections exist
 facet> assert 3 false
-candidate [3] same_AF is not a current facet
+candidate [3] A~F is not a current facet
 facet> reset
 Stack is empty.
 5 facets.
 facet> assert 0 false
-Asserted [0] use_v3 = false: 3 facets remain (2 removed: 2 forced false).
+Asserted [0] use(v3) = false: 3 facets remain (2 removed: 2 forced false).
 facet> assert 3 false
-Asserted [3] same_AF = false: 1 facets remain (2 removed: 1 forced true, 1 forced false).
+Asserted [3] A~F = false: 1 facets remain (2 removed: 1 forced true, 1 forced false).
 facet> solution
 spread = 2;
 veh = [2,1,2,2,1,1];
@@ -81,11 +81,11 @@ facet> reset
 Stack is empty.
 5 facets.
 facet> assert 1 false
-Asserted [1] same_AD = false: 4 facets remain (1 removed: 1 forced false).
+Asserted [1] A~D = false: 4 facets remain (1 removed: 1 forced false).
 facet> assert 3 false
-Asserted [3] same_AF = false: 2 facets remain (2 removed: 1 forced true, 1 forced false).
+Asserted [3] A~F = false: 2 facets remain (2 removed: 1 forced true, 1 forced false).
 facet> status
-Stack (depth 2): same_AD=false, same_AF=false
+Stack (depth 2): A~D=false, A~F=false
 2 facets.
 
 # --- Interval facet on cost (paper: interval facets, near-optimal band)
@@ -101,7 +101,7 @@ facet> assert cost <= 22
 Asserted cost <= 22: brave range [20, 22], facets cost <= 20 .. cost <= 21 (2 facets).
 facet> list
 Facets (1):
-  [0] use_v3 — the small van v3 is used
+  [0] use(v3) — the small van v3 is used
 Facet chains (2):
   cost: brave range [20, 22], facets cost <= 20 .. cost <= 21 (2 facets) — total distance driven
   spread: brave range [1, 2], facets spread <= 1 .. spread <= 1 (1 facets) — violation of alldifferent(A, C, D)
@@ -112,23 +112,23 @@ facet> assert cost <= 26
 Asserted cost <= 26: brave range [20, 26], facets cost <= 20 .. cost <= 25 (6 facets).
 facet> list
 Facets (4):
-  [0] use_v3 — the small van v3 is used
-  [1] same_AD — customers A and D share a van
-  [3] same_AF — customers A and F share a van
-  [4] F_on_v1 — the heavy customer F rides on van v1
+  [0] use(v3) — the small van v3 is used
+  [1] A~D — customers A and D share a van
+  [3] A~F — customers A and F share a van
+  [4] F→v1 — the heavy customer F rides on van v1
 Facet chains (2):
   cost: brave range [20, 26], facets cost <= 20 .. cost <= 25 (6 facets) — total distance driven
   spread: brave range [1, 2], facets spread <= 1 .. spread <= 1 (1 facets) — violation of alldifferent(A, C, D)
 
-# --- The price of a property: what does same_CF cost?
+# --- The price of a property: what does C~F cost?
 facet> reset
 Stack is empty.
 5 facets.
 facet> assert 2
-Asserted [2] same_CF = true: 1 facets remain (4 removed: 3 forced true, 1 forced false).
+Asserted [2] C~F = true: 1 facets remain (4 removed: 3 forced true, 1 forced false).
 facet> list
 Facets (1):
-  [1] same_AD — customers A and D share a van
+  [1] A~D — customers A and D share a van
 Facet chains (2):
   cost: determined (= 32), no facets — total distance driven
   spread: brave range [0, 1], facets spread <= 0 .. spread <= 0 (1 facets) — violation of alldifferent(A, C, D)
@@ -136,10 +136,10 @@ facet> reset
 Stack is empty.
 5 facets.
 facet> assert 3
-Asserted [3] same_AF = true: 1 facets remain (4 removed: 2 forced true, 2 forced false).
+Asserted [3] A~F = true: 1 facets remain (4 removed: 2 forced true, 2 forced false).
 facet> list
 Facets (1):
-  [0] use_v3 — the small van v3 is used
+  [0] use(v3) — the small van v3 is used
 Facet chains (2):
   cost: brave range [26, 30], facets cost <= 26 .. cost <= 29 (4 facets) — total distance driven
   spread: brave range [0, 1], facets spread <= 0 .. spread <= 0 (1 facets) — violation of alldifferent(A, C, D)
@@ -152,8 +152,8 @@ facet> assert spread <= 0
 Asserted spread <= 0: determined (= 0), no facets.
 facet> list
 Facets (2):
-  [2] same_CF — customers C and F share a van
-  [3] same_AF — customers A and F share a van
+  [2] C~F — customers C and F share a van
+  [3] A~F — customers A and F share a van
 Facet chains (2):
   cost: brave range [28, 32], facets cost <= 28 .. cost <= 31 (4 facets) — total distance driven
   spread: determined (= 0), no facets — violation of alldifferent(A, C, D)

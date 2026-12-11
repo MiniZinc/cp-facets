@@ -19,7 +19,7 @@ reset
 assert 0 false
 assert 1 false
 status
-# --- Want A and F apart (not same_AF): blocked; two different redirections exist
+# --- Want A and F apart (not A~F): blocked; two different redirections exist
 assert 3 false
 reset
 assert 0 false
@@ -38,7 +38,7 @@ list
 reset
 assert cost <= 26
 list
-# --- The price of a property: what does same_CF cost?
+# --- The price of a property: what does C~F cost?
 reset
 assert 2
 list

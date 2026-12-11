@@ -1,6 +1,6 @@
 # --- Same solutions, one more candidate: a structural facet (alldifferent)
 list
 weights
-# --- same_AD now also closes alldiff_ACD, so its weight rises from 2 to 3
+# --- A~D now also closes alldiff(A,C,D), so its weight rises from 2 to 3
 assert 2
 why

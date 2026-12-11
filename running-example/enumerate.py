@@ -18,15 +18,15 @@ CAP = {1: 8, 2: 6, 3: 2}
 POS = dict(zip(CUST, [3, 6, 1, 2, 2, 7]))
 
 BOOL = {
-    "use_v3": lambda s: any(s[c] == 3 for c in CUST),
-    "same_AD": lambda s: s["A"] == s["D"],
-    "same_CF": lambda s: s["C"] == s["F"],
-    "same_AF": lambda s: s["A"] == s["F"],
-    "F_on_v1": lambda s: s["F"] == 1,
-    "same_BE": lambda s: s["B"] == s["E"],
-    "use_v2": lambda s: any(s[c] == 2 for c in CUST),
-    "same_DF": lambda s: s["D"] == s["F"],
-    "alldiff_ACD": lambda s: len({s["A"], s["C"], s["D"]}) == 3,
+    "use(v3)": lambda s: any(s[c] == 3 for c in CUST),
+    "A~D": lambda s: s["A"] == s["D"],
+    "C~F": lambda s: s["C"] == s["F"],
+    "A~F": lambda s: s["A"] == s["F"],
+    "F→v1": lambda s: s["F"] == 1,
+    "B~E": lambda s: s["B"] == s["E"],
+    "use(v2)": lambda s: any(s[c] == 2 for c in CUST),
+    "D~F": lambda s: s["D"] == s["F"],
+    "alldiff(A,C,D)": lambda s: len({s["A"], s["C"], s["D"]}) == 3,
 }
 INT = {
     # each used van drives out to its farthest customer and back
@@ -34,7 +34,7 @@ INT = {
     "spread": lambda s: 3 - len({s["A"], s["C"], s["D"]}),
 }
 # The five candidates used for navigation/weights in the main storyline.
-CORE = ["use_v3", "same_AD", "same_CF", "same_AF", "F_on_v1"]
+CORE = ["use(v3)", "A~D", "C~F", "A~F", "F→v1"]
 
 
 def solutions():
@@ -113,24 +113,24 @@ def main():
         print("  " + "   |   ".join(row))
 
     print("\nSTORYLINE")
-    t1 = [("use_v3", False)]
+    t1 = [("use(v3)", False)]
     S1 = restrict(sols, t1)
-    print(f"  Step 1  assert ¬use_v3        -> {ids(sols, S1)}; open now {open_facets(S1, CORE)}")
+    print(f"  Step 1  assert ¬use(v3)        -> {ids(sols, S1)}; open now {open_facets(S1, CORE)}")
     print(f"          classification: {classify(S1, CORE)}")
-    t2a = t1 + [("same_AD", True)]
+    t2a = t1 + [("A~D", True)]
     S2a = restrict(sols, t2a)
-    print(f"  Step 2a assert same_AD        -> {ids(sols, S2a)}; open now {open_facets(S2a, CORE)}")
-    want = ("same_CF", True)
-    print(f"          want same_CF: <¬use_v3, same_AD, same_CF> -> {ids(sols, restrict(sols, t2a + [want]))}")
+    print(f"  Step 2a assert A~D        -> {ids(sols, S2a)}; open now {open_facets(S2a, CORE)}")
+    want = ("C~F", True)
+    print(f"          want C~F: <¬use(v3), A~D, C~F> -> {ids(sols, restrict(sols, t2a + [want]))}")
     for keep in ([t2a[0]], [t2a[1]], []):
-        print(f"            keep {[lit(l) for l in keep]} + same_CF -> {ids(sols, restrict(sols, keep + [want]))}")
-    t2b = t1 + [("same_AD", False)]
+        print(f"            keep {[lit(l) for l in keep]} + C~F -> {ids(sols, restrict(sols, keep + [want]))}")
+    t2b = t1 + [("A~D", False)]
     S2b = restrict(sols, t2b)
-    print(f"  Step 2b assert ¬same_AD       -> {ids(sols, S2b)}; open now {open_facets(S2b, CORE)}")
-    want = ("same_AF", False)
-    print(f"          want ¬same_AF: <¬use_v3, ¬same_AD, ¬same_AF> -> {ids(sols, restrict(sols, t2b + [want]))}")
+    print(f"  Step 2b assert ¬A~D       -> {ids(sols, S2b)}; open now {open_facets(S2b, CORE)}")
+    want = ("A~F", False)
+    print(f"          want ¬A~F: <¬use(v3), ¬A~D, ¬A~F> -> {ids(sols, restrict(sols, t2b + [want]))}")
     for keep in ([t2b[0]], [t2b[1]], []):
-        print(f"            keep {[lit(l) for l in keep]} + ¬same_AF -> {ids(sols, restrict(sols, keep + [want]))}")
+        print(f"            keep {[lit(l) for l in keep]} + ¬A~F -> {ids(sols, restrict(sols, keep + [want]))}")
 
     print("\nINTERVAL FACETS")
     for z, f in INT.items():
@@ -158,16 +158,16 @@ def main():
             print(f"  {lit((n, b)):13} cost range [{min(INT['cost'](s) for s in R)}, "
                   f"{max(INT['cost'](s) for s in R)}]")
 
-    print("\nWEIGHTS AFTER ADDING THE STRUCTURAL CANDIDATE alldiff_ACD")
+    print("\nWEIGHTS AFTER ADDING THE STRUCTURAL PROPERTY alldiff(A,C,D)")
     print("  (same solutions, one more facet: weights are relative to the candidate set)")
-    ext = CORE + ["alldiff_ACD"]
+    ext = CORE + ["alldiff(A,C,D)"]
     F = open_facets(sols, ext)
     for n in ext:
         w = [len(F) - len(open_facets(restrict(sols, [(n, b)]), ext)) for b in (True, False)]
         print(f"  {n:12} true {w[0]}  false {w[1]}")
 
     print("\nALGORITHM 1 (ComputeFacets with harvesting), initial solution S1")
-    cands = [n for n in names if n != "alldiff_ACD"]
+    cands = [n for n in names if n != "alldiff(A,C,D)"]
     for policy in ("best", "first"):
         seen = {(n, BOOL[n](sols[0])) for n in cands}
         cls, probes = {}, ["Solve(I) -> S1"]
@@ -216,19 +216,19 @@ def main():
 
 # Paper notation for the core candidates (math mode).
 NOTATION = {
-    "use_v3": "\\mathit{use}(v_3)",
-    "same_AD": "\\mathrm{A}{\\sim}\\mathrm{D}",
-    "same_CF": "\\mathrm{C}{\\sim}\\mathrm{F}",
-    "same_AF": "\\mathrm{A}{\\sim}\\mathrm{F}",
-    "F_on_v1": "\\mathrm{F}{\\to}v_1",
-    "use_v2": "\\mathit{use}(v_2)",
-    "same_DF": "\\mathrm{D}{\\sim}\\mathrm{F}",
+    "use(v3)": "\\mathit{use}(v_3)",
+    "A~D": "\\mathrm{A}{\\sim}\\mathrm{D}",
+    "C~F": "\\mathrm{C}{\\sim}\\mathrm{F}",
+    "A~F": "\\mathrm{A}{\\sim}\\mathrm{F}",
+    "F→v1": "\\mathrm{F}{\\to}v_1",
+    "use(v2)": "\\mathit{use}(v_2)",
+    "D~F": "\\mathrm{D}{\\sim}\\mathrm{F}",
 }
 
 
 # Forced columns for the table: use(v2) is forced true (v1+v3 hold 10 < 14),
 # D~F is forced false (3+6 > 8, the largest capacity).
-FORCED = ["use_v2", "same_DF"]
+FORCED = ["use(v2)", "D~F"]
 
 
 def latex_table(sols, spread=False, forced=False):

@@ -30,23 +30,23 @@ The instance has 14 solutions (of 3⁶ = 729 assignments). Their costs range fro
 
 ## Properties
 
-The model (`fleet.mzn`) declares the properties the paper explores. The labels
-in the model and the transcripts correspond to the paper's notation as follows:
+The model (`fleet.mzn`) declares the properties the paper explores, labelled
+in the paper's notation (the model and the transcripts write `~` for ∼):
 
-| model | paper | meaning | on the full instance |
-|---|---|---|---|
-| `use_v3`  | use(v3) | the small van v3 is used | facet |
-| `same_AD` | A∼D | A and D share a van | facet |
-| `same_CF` | C∼F | C and F share a van | facet |
-| `same_AF` | A∼F | A and F share a van | facet |
-| `F_on_v1` | F→v1 | F rides on van v1 | facet |
-| `use_v2`  | use(v2) | van v2 is used | forced true |
-| `same_DF` | D∼F | D and F share a van | forced false |
-| `same_BE` | B∼E | B and E share a van | forced true (a hard constraint) |
-| `cost`    | *cost* | total distance driven, 20..32 | interval facets `cost <= k`, k = 20..31 |
-| `spread`  | *spread* | 3 − nvalue of the vans of A, C, D, 0..2 | interval facets `spread <= k`, k = 0..1 |
+| label | meaning | on the full instance |
+|---|---|---|
+| `use(v3)` | the small van v3 is used | facet |
+| `A~D` | A and D share a van | facet |
+| `C~F` | C and F share a van | facet |
+| `A~F` | A and F share a van | facet |
+| `F→v1` | F rides on van v1 | facet |
+| `use(v2)` | van v2 is used | forced true |
+| `D~F` | D and F share a van | forced false |
+| `B~E` | B and E share a van | forced true (a hard constraint) |
+| `cost` | total distance driven, 20..32 | interval facets `cost <= k`, k = 20..31 |
+| `spread` | 3 − nvalue of the vans of A, C, D, 0..2 | interval facets `spread <= k`, k = 0..1 |
 
-`fleet_structural.mzn` adds one more Boolean property, `alldiff_ACD` (A, C and
+`fleet_structural.mzn` adds one more Boolean property, `alldiff(A,C,D)` (A, C and
 D are on three different vans), defined by a global constraint. It does not
 change the solutions, but it changes the weights, because they count facets.
 
@@ -58,7 +58,7 @@ property never changes the solution set.
 | file | contents |
 |---|---|
 | `fleet.mzn` | the model, with all properties above |
-| `fleet_structural.mzn` | the model plus `alldiff_ACD` |
+| `fleet_structural.mzn` | the model plus `alldiff(A,C,D)` |
 | `enumerate.py` | brute-force enumeration of every number about the example |
 | `enumerate_output.txt` | its output: solution table, classification, navigation steps, weights, redirections, interval facets, near-optimal bands, and traces of the classification and interval algorithms |
 | `solution_table.tex` | the solution table as printed in the paper (generated) |

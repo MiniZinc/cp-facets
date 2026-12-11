@@ -3,5 +3,5 @@
 % of `veh`); only the set of facets, and hence the weights, changes.
 include "fleet.mzn";
 
-var bool: alldiff_ACD ::facet("alldiff_ACD", "customers A, C and D are on three different vans")
+var bool: alldiff_ACD ::facet("alldiff(A,C,D)", "customers A, C and D are on three different vans")
   = alldifferent([veh[A], veh[C], veh[D]]);
