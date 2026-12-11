@@ -5,7 +5,7 @@ Code, data and the interactive explorer for the paper
 > Guido Tack, Sarah A. Gaggl and Johannes K. Fichte.
 > *Faceted Navigation for Constraint Programming.*
 
-**Try it in your browser: <https://www.minizinc.org/cp-facets/>**
+**Try it in your browser: <https://facets.minizinc.org/>**
 
 The facet explorer runs entirely in the browser. MiniZinc and the Huub solver
 are compiled to WebAssembly, so nothing is sent to a server. Write a MiniZinc

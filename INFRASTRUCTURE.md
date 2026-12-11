@@ -104,15 +104,16 @@ to):
 
 ## C. The browser explorer
 
-The online explorer is a static site built from the `feature/facets` branch of
+The online explorer, <https://facets.minizinc.org/>, is a static site built by
+`.github/workflows/pages.yml` from the `feature/facets` branch of
 <https://github.com/guidotack/huub-facets> (`playground/`), with the
-`facets` branch of <https://github.com/guidotack/minizinc-js-facets>. It was
-built and tested with:
+`facets` branch of <https://github.com/guidotack/minizinc-js-facets>. It is
+built with:
 
 | component | version |
 |---|---|
-| Emscripten | 6.0.1 |
+| Emscripten | 6.0.8 for MiniZinc, 6.0.1 for the Huub engine |
 | Rust target | `wasm32-unknown-emscripten` |
-| libminizinc (compiled to WebAssembly) | commit `a15305f4a` |
-| Node | 26.x (build only) |
+| libminizinc (compiled to WebAssembly) | commit `32d87096a` (set in the workflow) |
+| Node | current LTS (build only) |
 | Vite | 6.x, Svelte 5.x |
