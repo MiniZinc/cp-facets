@@ -21,7 +21,7 @@ Verdicts
 --------
   MATCH   the shipped data reproduces the number printed in the paper
   DELTA   the data differs from the paper in a way that is known and explained
-          (see the `note`; these are listed in the supplement's CLAIMS.md and
+          (see the `note`; these are listed in CLAIMS.md and
           do not make the script fail)
   FAIL    the data differs and the difference is *not* accounted for
   INFO    context with no corresponding number in the paper
