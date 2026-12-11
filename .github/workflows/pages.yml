@@ -1,0 +1,168 @@
+# Build the browser facet explorer and publish it on GitHub Pages.
+#
+# The explorer is assembled from three sources, all built here from source:
+#   - MiniZinc, compiled to WebAssembly from libminizinc (cached per commit);
+#   - the minizinc-js fork (branch `facets`), which wraps it;
+#   - the Huub facets engine compiled to WebAssembly, and the playground UI,
+#     both from the `feature/facets` branch of the Huub fork.
+# Run it manually (Actions > Pages > Run workflow) after changing any of them.
+name: Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      huub_ref:
+        description: Branch, tag or commit of guidotack/huub-facets
+        default: feature/facets
+      minizinc_js_ref:
+        description: Branch, tag or commit of guidotack/minizinc-js-facets
+        default: facets
+      deploy:
+        description: Publish the result (otherwise only build and test it)
+        type: boolean
+        default: true
+
+env:
+  # libminizinc commit for the WebAssembly build of MiniZinc. Its vendor.lock
+  # pins the solver archives, which were built with this emscripten version
+  # and must be linked with it (keep the `minizinc` job's container in step).
+  LIBMINIZINC_REF: 32d87096a6b016bce0d7590f78bf7e33e1f10532
+  EMSDK_VERSION: 6.0.8
+  HUUB_REF: ${{ inputs.huub_ref || 'feature/facets' }}
+  MINIZINC_JS_REF: ${{ inputs.minizinc_js_ref || 'facets' }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  minizinc:
+    name: MiniZinc (WebAssembly)
+    runs-on: ubuntu-latest
+    container: emscripten/emsdk:6.0.8
+    steps:
+      - name: Work around https://github.com/actions/runner/issues/2033
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Check out libminizinc
+        uses: actions/checkout@v6
+        with:
+          repository: MiniZinc/libminizinc
+          ref: ${{ env.LIBMINIZINC_REF }}
+      - name: Cache the build
+        id: cache
+        uses: actions/cache@v5
+        with:
+          path: minizinc
+          key: minizinc-wasm-${{ env.LIBMINIZINC_REF }}-${{ env.EMSDK_VERSION }}
+      - name: Download vendored solvers
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -eu
+          mkdir -p vendor
+          for dep in gecode chuffed highs cbc; do
+            ver=$(grep -E "^${dep}=" vendor.lock | head -1 | cut -d= -f2-)
+            asset="${dep}-${ver}-wasm32-emscripten.tar.gz"
+            curl -fsSL -o "$asset" \
+              "https://github.com/MiniZinc/minizinc-vendor/releases/download/${dep}-${ver}/${asset}"
+            tar -xzf "$asset" -C vendor
+            rm -f "$asset"
+          done
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          emcmake cmake -S . -B build \
+            -DCMAKE_FIND_ROOT_PATH="/" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGecode_ROOT="$GITHUB_WORKSPACE/vendor/gecode" \
+            -DOsiCBC_ROOT="$GITHUB_WORKSPACE/vendor/cbc" \
+            -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/vendor/highs/lib/cmake/highs:$GITHUB_WORKSPACE/vendor/chuffed/lib/cmake/chuffed" \
+            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/minizinc"
+          cmake --build build --config Release --target install -j 4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: minizinc-wasm
+          path: minizinc/
+
+  site:
+    name: Explorer
+    needs: minizinc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: minizinc-wasm
+          path: minizinc-wasm
+      - name: Check out the Huub fork
+        uses: actions/checkout@v6
+        with:
+          repository: guidotack/huub-facets
+          ref: ${{ env.HUUB_REF }}
+          path: huub
+      - name: Check out the minizinc-js fork
+        uses: actions/checkout@v6
+        with:
+          repository: guidotack/minizinc-js-facets
+          ref: ${{ env.MINIZINC_JS_REF }}
+          path: minizinc-js-facets
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+      - name: Build minizinc-js
+        working-directory: minizinc-js-facets
+        env:
+          MZN_WASM_DIR: ${{ github.workspace }}/minizinc-wasm
+        run: |
+          npm ci
+          npm run build
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-emscripten
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: huub
+      - name: Build the Huub engine
+        working-directory: huub
+        env:
+          RUSTFLAGS: >-
+            -Clink-arg=-sEXPORTED_FUNCTIONS=_huub_init,_huub_command,_huub_free,_malloc,_free
+            -Clink-arg=-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,UTF8ToString,stringToNewUTF8,lengthBytesUTF8
+            -Clink-arg=-sALLOW_MEMORY_GROWTH=1
+            -Clink-arg=-sMODULARIZE=1
+            -Clink-arg=-sEXPORT_NAME=createHuub
+        run: cargo build -p huub-wasm --target wasm32-unknown-emscripten --release
+      - name: Test the Huub engine
+        working-directory: huub
+        run: node crates/huub-wasm/tests/smoke.cjs
+      - name: Build the explorer
+        working-directory: huub/playground
+        env:
+          MINIZINC_JS_DIR: ${{ github.workspace }}/minizinc-js-facets
+          BASE_PATH: ./
+        run: |
+          npm ci
+          npm run sync-assets
+          npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: huub/playground/dist
+
+  deploy:
+    name: Deploy
+    needs: site
+    if: ${{ inputs.deploy }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
