@@ -112,7 +112,7 @@ built with:
 
 | component | version |
 |---|---|
-| Emscripten | 6.0.8 for MiniZinc, 6.0.1 for the Huub engine |
+| Emscripten | 6.0.8 |
 | Rust target | `wasm32-unknown-emscripten` |
 | libminizinc (compiled to WebAssembly) | commit `32d87096a` (set in the workflow) |
 | Node | current LTS (build only) |

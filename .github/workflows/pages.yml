@@ -26,11 +26,9 @@ env:
   # libminizinc commit for the WebAssembly build of MiniZinc. Its vendor.lock
   # pins the solver archives, which were built with this emscripten version
   # and must be linked with it (keep the `minizinc` job's container in step).
+  # The Huub engine is built with the same version.
   LIBMINIZINC_REF: 32d87096a6b016bce0d7590f78bf7e33e1f10532
   EMSDK_VERSION: 6.0.8
-  # Emscripten for the Huub engine. Later versions no longer link the C++
-  # standard library that CaDiCaL needs when rustc links through emcc.
-  HUUB_EMSDK_VERSION: 6.0.1
   HUUB_REF: ${{ inputs.huub_ref || 'feature/facets' }}
   MINIZINC_JS_REF: ${{ inputs.minizinc_js_ref || 'facets' }}
 
@@ -122,7 +120,7 @@ jobs:
           npm run build
       - uses: mymindstorm/setup-emsdk@v14
         with:
-          version: ${{ env.HUUB_EMSDK_VERSION }}
+          version: ${{ env.EMSDK_VERSION }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-emscripten
@@ -131,13 +129,6 @@ jobs:
           workspaces: huub
       - name: Build the Huub engine
         working-directory: huub
-        env:
-          RUSTFLAGS: >-
-            -Clink-arg=-sEXPORTED_FUNCTIONS=_huub_init,_huub_command,_huub_free,_malloc,_free
-            -Clink-arg=-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,UTF8ToString,stringToNewUTF8,lengthBytesUTF8
-            -Clink-arg=-sALLOW_MEMORY_GROWTH=1
-            -Clink-arg=-sMODULARIZE=1
-            -Clink-arg=-sEXPORT_NAME=createHuub
         run: cargo build -p huub-wasm --target wasm32-unknown-emscripten --release
       - name: Test the Huub engine
         working-directory: huub
