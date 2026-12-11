@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """verify_claims.py — recompute every quantitative claim in the paper.
 
-This script exists for the AAAI-27 code-and-data supplement (reproducibility
-checklist items 4.4 and 4.7): it re-derives, from the shipped raw measurements
-in `results/*.jsonl`, every number that appears in the paper's *Implementation
-and Evaluation* section, prints it **with its denominator**, and compares it
-against the value printed in the paper.
+It re-derives, from the shipped raw measurements in `results/*.jsonl`, every
+number that appears in the paper's *Implementation and Evaluation* section,
+prints it **with its denominator**, and compares it against the value printed
+in the paper (the CPAIOR version).
 
 It deliberately depends on nothing but the Python standard library and the
 shipped `results/` directory: no benchmark suite, no solver build, no numpy,
@@ -164,8 +163,9 @@ def passing(cov, gate):
 #     what `wc -l` on the truncated file gives;
 #   * "code" additionally drops blank lines and whole-line `//` comments,
 #     i.e. it is the count *excluding tests and documentation*.
-# The paper's two figures are round numbers ("around 1,500", "around 1,800"),
-# so both counts are printed and the verdict allows the stated tolerance.
+# The paper's two figures are round numbers ("around 1,200", "around 1,000")
+# of the `code' count; both counts are printed, and the verdict compares the
+# code count rounded to the nearest hundred.
 CORE_FILES = ["crates/huub/src/facet.rs",
               "crates/huub/src/facet/session.rs",
               "crates/huub/src/facet/weigh.rs"]
@@ -247,15 +247,12 @@ def check_loc():
     cli_lines, cli_code, cli_detail = tally(CLI_FILES)
 
     claim("core facet engine",
-          "around 1,500 lines",
+          "around 1,200 lines",
           f"{num(core_code)} code / {num(core_lines)} lines "
           f"({', '.join(Path(f).name for f in CORE_FILES)}, tests stripped)",
-          DELTA,
-          note="the paper's round figure sits between the two counting "
-               "methods, and the engine has grown since it was written: the "
-               "doc comments added for checklist item 4.6 land in the `lines' "
-               "column, not the `code' one.  Read it as `excluding tests and "
-               f"documentation' and the count is {num(core_code)}.",
+          MATCH if round(core_code, -2) == 1200 else FAIL,
+          note="the paper counts code: tests, blank lines and comments "
+               "excluded.  The `lines' column includes the doc comments.",
           derivation=core_detail)
 
     added = added_lines(CLI_TOUCHED)
@@ -276,9 +273,9 @@ def check_loc():
                     f"the base commit {BASE_COMMIT[:7]}, so pre-existing CLI "
                     "code is not counted towards the contribution")
     claim("interactive command-line interface",
-          "around 1,800 lines", cli_measured, DELTA,
-          note=cli_note + ".  As with the engine, the paper's round figure "
-                          "falls between the two counting methods.",
+          "around 1,000 lines", cli_measured,
+          MATCH if round(cli_code, -2) == 1000 else FAIL,
+          note=cli_note + ".  As for the engine, the paper counts code.",
           derivation=cli_detail + ("" if added is None else
                      f"\n{'cli.rs + lib.rs (added over base)':40} {a_lines:5} lines "
                      f"{a_code:5} code"))
@@ -300,15 +297,13 @@ def check_setup(d):
                      f"(problem, instance) pairs, "
                      f"{len(cov) - len(pairs)} duplicates)")
 
-    claim("instances selected (three per model)",
-          534, f"{len(cov)} measured",
-          DELTA,
-          note=f"{len(problems)}x3 = {3 * len(problems)} is the NOMINAL "
-               f"selection; {len(cov)} were actually measured — the policy "
-               "(smallest/median/largest data file <= 5 MB) yields fewer for "
-               "some models, and 2 over-cap instances were forced back in so "
-               f"that all {len(problems)} problems are represented.  "
-               "`census.py` reconciles the two against the benchmark suite; "
+    claim("instances selected (up to three per model)",
+          531, len(cov),
+          note="the policy (smallest/median/largest data file <= 5 MB) "
+               "yields fewer than three for some models, and 2 over-cap "
+               "instances were forced back in so that all "
+               f"{len(problems)} problems are represented.  `census.py` "
+               "reconciles the selection against the benchmark suite; "
                "`instances.csv` lists the measured pairs.",
           derivation=f"records in coverage.jsonl = {len(cov)}, of which "
                      f"{len(pairs)} are distinct (problem, instance) pairs")
@@ -321,18 +316,14 @@ def check_setup(d):
                      f"instances; equal to the count of `has_solution = true' "
                      f"({sum(1 for r in cov if r.get('has_solution'))})")
 
-    # The paper says the first-solution budget was 60 s; the harness used 30 s
-    # for the first solution and 60 s for the facet classification cap.
+    # The first-solution budget (30 s) is not FACET_CAP (60 s), the internal
+    # cap on facet classification; the AAAI version conflated the two.
     budgets = read_budgets()
     claim("time budget for the first solution",
-          "60 seconds",
+          "30 seconds",
           f"{budgets.get('first_solution', '?')} s "
           f"(run.py `first_solution(budget=...)`)",
-          DELTA,
-          note="the 60 s in the paper is FACET_CAP, the internal cap on facet "
-               "classification; the first-solution budget was 30 s.  The two "
-               "got conflated in the write-up — the population of 423 feasible "
-               "instances is the one produced by the 30 s budget.",
+          MATCH if budgets.get("first_solution") == 30 else FAIL,
           derivation=f"constants read from run.py: {budgets}")
 
     ok = [r for r in cov if r["status"] == "ok"]
@@ -340,15 +331,10 @@ def check_setup(d):
     inj = sum(r["injected"] for r in ok)
     cand_all = sum(r.get("facetCandidates") or 0 for r in cov
                    if r.get("facetCandidates"))
-    claim("candidate facets injected",
-          "11,134",
+    claim("properties injected",
+          "11,159",
           f"{num(cand)} over the {len(ok)} navigable instances",
-          DELTA,
-          note="the paper's snapshot had 385 navigable instances, the shipped "
-               f"run has {len(ok)}; the difference is one instance "
-               "(accap/accap_a3_f20_t10, 25 candidates, all facets), so both "
-               "candidate and facet counts are 25 higher here.  The ratio is "
-               "unchanged.",
+          MATCH if cand == 11159 else FAIL,
           derivation=f"sum of `facetCandidates' over status=ok records "
                      f"({inj} injected -> {cand} after the FlatZinc reader "
                      f"de-duplicates candidates that MiniZinc unified; "
@@ -356,7 +342,7 @@ def check_setup(d):
                      f"classification)")
 
     counts = [r["facetCandidates"] for r in ok]
-    claim("candidates per instance (min / max)",
+    claim("properties per instance (min / max)",
           "3 / 32", f"{min(counts)} / {max(counts)}",
           derivation=f"min/max of `facetCandidates' over the {len(ok)} "
                      f"navigable instances; the cap of 32 is run.py's NAV_K, "
@@ -367,10 +353,15 @@ def read_budgets():
     """The harness constants the setup paragraph quotes, read from run.py."""
     src = (HERE / "run.py").read_text()
     out = {}
-    m = re.search(r"def first_solution\([^)]*budget=(\d+)", src)
+    m = re.search(r"def first_solution\([^)]*budget=(\w+)", src)
     if m:
-        out["first_solution"] = int(m.group(1))
-    for name in ("FACET_CAP", "FACET_TIMEOUT", "NAV_BUDGET", "WEIGH_BUDGET",
+        default = m.group(1)
+        if not default.isdigit():
+            c = re.search(rf"^{default}\s*=\s*(\d+)", src, re.M)
+            default = c.group(1) if c else None
+        if default:
+            out["first_solution"] = int(default)
+    for name in ("SOLUTION_BUDGET", "FACET_CAP", "FACET_TIMEOUT", "NAV_BUDGET", "WEIGH_BUDGET",
                  "FLATTEN_TIMEOUT", "NAV_K", "NAV_WALKS", "NAV_DEPTH"):
         m = re.search(rf"^{name}\s*=\s*(\d+)", src, re.M)
         if m:
@@ -393,7 +384,7 @@ def check_classification(d):
     ok = [r for r in cov if r["status"] == "ok"]
     n_f = len(feasible)
 
-    claim("instances with at least one candidate classified",
+    claim("instances with at least one property classified",
           "419 (99%)", f"{frac(len(returned), n_f)}",
           MATCH if len(returned) == 419 else FAIL,
           derivation="coverage records that reached a classification result "
@@ -409,24 +400,19 @@ def check_classification(d):
 
     cand = sum(r["facetCandidates"] for r in ok)
     facets = sum(r["n_facets"] for r in ok)
-    claim("candidates that are facets",
-          "10,265 (92%)", f"{frac(facets, cand)}",
-          DELTA,
-          note="same +25 as the candidate count above (one extra navigable "
-               "instance in the shipped run); 92% either way",
+    claim("properties that are facets",
+          "10,290 (92%)", f"{frac(facets, cand)}",
+          MATCH if (facets, cand) == (10290, 11159) else FAIL,
           derivation=f"sum of `n_facets' over the {len(ok)} navigable "
                      f"instances / sum of `facetCandidates' over the same set")
 
     ninety = [r for r in ok if r["n_facets"] / r["facetCandidates"] >= 0.9]
-    claim("instances with >= 90% of candidates classified as facets",
-          "307 (73%)", f"{frac(len(ninety), n_f)}",
-          MATCH if len(ninety) == 307 else DELTA,
-          note="" if len(ninety) == 307 else
-               "the same one extra navigable instance as above "
-               "(accap/accap_a3_f20_t10 is 25/25 facets, so it lands in this "
-               "bucket too); 73% either way.  The denominator is the 423 "
-               "feasible instances, as in the paper — over the navigable set "
-               f"alone it is {frac(len(ninety), len(ok))}",
+    claim("instances with >= 90% of properties classified as facets",
+          "308 (73%)", f"{frac(len(ninety), n_f)}",
+          MATCH if len(ninety) == 308 else FAIL,
+          note="the denominator is the 423 feasible instances, as in the "
+               f"paper; over the navigable set alone it is "
+               f"{frac(len(ninety), len(ok))}",
           derivation=f"navigable instances with n_facets/facetCandidates "
                      f">= 0.9, over the {n_f} feasible instances "
                      f"(= {frac(len(ninety), len(ok))} of the navigable ones)")
@@ -570,32 +556,31 @@ def check_intervals(d):
     good = sum(1 for r, o in pairs if endpoint(r) == o["incumbent"])
     misses = [(r, o) for r, o in pairs if endpoint(r) != o["incumbent"]]
     claim("chain endpoints equal to the proven optimum",
-          "155 of 156", f"{good} of {len(pairs)}",
-          MATCH if (good, len(pairs)) == (155, 156) else FAIL,
+          "all 156", f"{good} of {len(pairs)}",
+          MATCH if good == len(pairs) == 156 else FAIL,
+          note="" if not misses else "mismatches: " + "; ".join(
+              f"{r['problem']}/{r['instance']}: chain {endpoint(r)} vs "
+              f"branch-and-bound {o['incumbent']}" for r, o in misses),
           derivation=f"{which}: chains that resolved to an exact range, joined "
                      f"against the branch-and-bound runs in band.jsonl that "
                      f"proved an optimum; vmin for minimisation, vmax for "
                      f"maximisation")
 
-    # The paper describes the single non-match as a timeout.  It is not: the
-    # chain resolved, and resolved past the recorded optimum.
-    detail = "; ".join(
-        f"{r['problem']}/{r['instance']}: chain {endpoint(r)} vs "
-        f"branch-and-bound {o['incumbent']} "
-        f"(resolved in {r['wall_s']:.1f} s, {r.get('facetChainProbes')} probes, "
-        f"partial={bool(r.get('partial'))})" for r, o in misses)
-    claim("what happened on the one instance that did not match",
-          "the algorithm timed out",
-          detail or "no mismatch",
-          DELTA if misses else MATCH,
-          note="the chain did not time out — it resolved, to an objective "
-               "BELOW the value branch-and-bound proved optimal.  The chain "
-               "runs on the satisfaction relaxation of the model, which on "
-               "this instance exposes the objective variable more loosely than "
-               "the optimisation model constrains it, so the two are not "
-               "answering quite the same question.  It is an isolated "
-               "modelling/relaxation artefact rather than a chain error, but "
-               "the parenthesis in the paper should say so.")
+    # Records whose direction the benchmark metadata got wrong.  The chain and
+    # branch-and-bound take the direction from the model and are unaffected;
+    # only which end of the chain is compared depends on it.
+    fixed = [(r, o) for r, o in pairs if "kind_recorded" in r]
+    if fixed:
+        claim("optimisation direction corrected", None,
+              "; ".join(f"{r['problem']}/{r['instance']}: metadata says "
+                        f"{r['kind_recorded']}, model says {r['kind']}; chain "
+                        f"{r['vmin']}..{r['vmax']}, optimum {o['incumbent']}"
+                        for r, o in fixed), INFO,
+              note="the benchmark suite's metadata.json gives the wrong "
+                   "direction for this problem, so the AAAI version compared "
+                   "the chain's lower end against a maximum and counted it as "
+                   "a miss (`155 of 156').  The upper end equals the optimum.  "
+                   "See benchmark_errata.py.")
 
 
 # --------------------------------------------------------------------------
@@ -687,29 +672,28 @@ def check_weighing(d):
 # reproducibility-checklist facts (4.7 seeding, 4.8 infrastructure inputs)
 # --------------------------------------------------------------------------
 def check_seeding(d):
-    section("seeding — checklist item 4.7")
+    section("seeding — the footnote in experiment 2")
     inj = (HERE / "inject.py").read_text()
     run = (HERE / "run.py").read_text()
 
     m = re.search(r"def inject_bool_facets\([^)]*seed=(\d+)", inj)
-    claim("candidate injection is seeded",
-          "Python's Mersenne Twister seeded with the constant 0",
+    claim("property injection is seeded", None,
           f"random.Random({m.group(1)}) in inject.py:inject_bool_facets"
           if m else "NOT FOUND",
-          MATCH if m and m.group(1) == "0" else FAIL,
+          INFO if m and m.group(1) == "0" else FAIL,
           derivation="the shuffle that picks which output variables become "
-                     "candidates; a re-run injects the same candidates")
+                     "properties; a re-run injects the same properties")
 
     m2 = re.search(r'random\.Random\(f"\{problem\}/\{data\.stem\}"\)', run)
     claim("the exploration walks are seeded",
-          "(footnote covers injection only)",
+          "Python's Mersenne Twister seeded with the constant 0",
           "random.Random(f\"{problem}/{data.stem}\") in run.py:do_nav"
           if m2 else "NOT FOUND",
           DELTA if m2 else FAIL,
-          note="the paper's footnote describes the injection seed; the "
-               "random walks of experiment 2 are seeded per instance from the "
-               "instance name, so a re-run repeats the same walks.  Both are "
-               "deterministic — the footnote should mention both.",
+          note="the paper attaches its footnote to the exploration steps, but "
+               "the constant-0 seed is the property injection's (above); the "
+               "walks are seeded per instance from the instance name, so a "
+               "re-run repeats the same walks.  Both are deterministic.",
           derivation="each walk draws its facet, and its polarity, from this "
                      "generator")
 

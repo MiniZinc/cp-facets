@@ -1,7 +1,9 @@
 # Facet evaluation — findings
 
-Results of the sweep described in `docs/design/facet-evaluation-plan.md`, over
-the full MiniZinc benchmark suite.
+Results of the facet evaluation sweep, over the full MiniZinc benchmark suite.
+The harness that produced every number here is `run.py`; the scripts that derive
+them are `analysis/*.py`. Every claim the paper makes is re-checked independently
+by `verify_claims.py`.
 
 **How to read this.** Every number here is regenerated from
 `results/*.jsonl` by `analysis/*.py` — nothing is hand-copied, and each
@@ -25,7 +27,7 @@ cd experiments/facet-eval/analysis && for s in table1_coverage fig1_2_scaling \
 | RQ1 | Where is facet navigation possible at all? | **73%** of instances (386/531). Every drop is a solver or modelling limit, none is facet-specific. Where it works, **92%** of candidates are open facets. |
 | RQ2 | Is initial classification interactive, and how does it scale in \|L\|? | Yes. Probes grow **sublinearly** in the candidate count; time tracks instance hardness, not model size. |
 | RQ3 | **Is a navigation step interactive?** (the central claim) | **Yes: 72% of 15 399 steps `<1 s`, 93% `<10 s`**, median 163 ms — and latency falls monotonically with stack depth, 233→113 ms. |
-| RQ4 | Do integer facets pay off, and are they correct at scale? | Correct: **155/156** against the branch-and-bound optimum. After the native-chain rewrite, cost is logarithmic even on two-billion-value domains. |
+| RQ4 | Do integer facets pay off, and are they correct at scale? | Correct: **156/156** against the branch-and-bound optimum. After the native-chain rewrite, cost is logarithmic even on two-billion-value domains. |
 | RQ5 | Where does weighing become impractical? | **No longer at the reference size.** The co-occurrence weigher cuts weighing 5.6×→10.7× in probes over the per-facet recomputation, growing with k: at k=32 it is **1.35 s** against 15 s, and 95% of k=64 runs now finish in budget against 79%. |
 | RQ6 | Do the accelerators earn their keep? | Unevenly. Bundling is worth **2.7×** on classification and the weighing *method* **5.7×**, but phase biasing within the old weigher only **1.16×**, not the pilot's 2.15×. 731 instances agree exactly across settings, **0 disagreements**. |
 | RQ7 | Can a user explore around the optimum of a problem too hard to solve? | **Yes — this is the pitch.** Freedom-vs-tolerance is 100% monotone on completed curves; band classification is sub-second on instances the solver can handle. |
@@ -145,7 +147,7 @@ partially (below), 20 not at all, 2 failed.
 
 ---
 
-## Two data-quality caveats that shape the numbers
+## Data-quality caveats that shape the numbers
 
 ### `-t 60s` censoring — affects coverage *and* band
 
@@ -199,6 +201,29 @@ the paper's methodology:
   and is flagged `censored` per step; the depth table excludes them. In the
   final run 111 of 15 399 steps (0.7%) are censored, and 13 instances had their
   initial classification hit the cap.
+
+### Wrong optimisation direction in the suite's metadata
+
+The harness takes each problem's direction (`kind`) from the suite's
+`metadata.json`. For `roster-sickness` that says `min`, but the model says
+`maximize objective` (`cyclic-rcpsp` and `sugiyama` are labelled `sat` but
+minimise, which only kept them out of the optimisation stages). Solving and
+chain resolution take the direction from the flattened model and are correct;
+the harness's reading of their results was not:
+
+- **RQ4 oracle:** the lower end of the `roster-sickness/large-2-2` chain was
+  compared against the maximum and counted as the single miss. It is a match.
+- **RQ7 band:** the band's sense came from the model (`>=`) but its bound from
+  the metadata (optimum × (1 + tol)), so the 12 `roster-sickness` band records
+  with tol > 0 asked for more than the optimum and came back infeasible. They
+  never entered a completed freedom curve, so Fig 5/6 and Table 6 are
+  unchanged.
+
+`benchmark_errata.py` corrects the direction when results are loaded: `kind`
+is replaced (the recorded value is kept in `kind_recorded`), and the affected
+band records get `status = "wrong-direction"`. The raw `results/*.jsonl`
+are left as measured. `run.py` now applies the same correction, and takes the
+band's direction from the flattened model.
 
 ### The load-bearing analysis decision
 
@@ -302,11 +327,12 @@ rung per domain value. Re-running the chain stage with the rebuilt engine
 - **It also fixed a silent correctness bug.** All 44 endpoint disagreements
   between native and the rung baseline were *capped* baseline chains that had
   truncated their range at the 512-rung cap; native matched the proven optimum
-  on all 43 of those with a proof. Overall oracle **155/156 (99%)** exact
-  against the B&B optimum. The one miss (`roster-sickness/large-2-2`) has the
-  chain finding an objective below the recorded "proved" optimum — a
-  satisfy-relaxation / objective-exposure anomaly on that instance, not
-  systematic.
+  on all 43 of those with a proof. Overall oracle **156/156 (100%)** exact
+  against the B&B optimum. (An earlier version of this report said 155/156:
+  the benchmark suite's `metadata.json` lists `roster-sickness` as a
+  minimisation problem, but its model maximises, so the oracle compared the
+  chain's lower end against a maximum. The chain's upper end, 191 062, is the
+  proved optimum. `benchmark_errata.py` corrects the direction on load.)
 - **Cost is logarithmic at any scale.** Even a two-billion-value domain
   resolves in ≤56 probes (median 13; 0.79× the binary-search bound).
 - **Residual limit is solve hardness, not materialisation.** Raw resolution
@@ -317,8 +343,7 @@ rung per domain value. Re-running the chain stage with the rebuilt engine
   machinery is no longer the bottleneck.
 
 Engine change implemented and fully verified (nextest, doctests, clippy, fmt,
-mdbook all green) but **not yet committed**; the `docs/design/*` chain notes are
-the remaining reference-only follow-up.
+mdbook all green). It is the engine shipped in `facets.patch`.
 
 ---
 
@@ -374,8 +399,8 @@ Known issues:
    satisfying probe already returns a complete assignment that settles a
    quadratic number of pairs at once, but the witness is projected to one bit
    per candidate and discarded between recomputations. Shipped as
-   `WeighMethod::CoOccurrence` and measured in the RQ5 A/B above. Design note:
-   `docs/design/facet-weighing-cooccurrence.md`.
+   `WeighMethod::CoOccurrence` and measured in the RQ5 A/B above; the method is
+   documented in `crates/huub/src/facet/weigh.rs`.
 9. **Open, and newly found.** The per-facet recompute weigher
    (`weigh_facet_probed_with`) reports an inflated weight on a small number of
    instances, and *which* ones depends on the strategy — proof in itself, since

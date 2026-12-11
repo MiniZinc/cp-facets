@@ -25,6 +25,7 @@ from pathlib import Path
 EVAL = Path(__file__).resolve().parents[1]          # experiments/facet-eval
 sys.path.insert(0, str(EVAL))
 import config  # noqa: E402  (needs the path insert above)
+import benchmark_errata  # noqa: E402
 
 RESULTS = config.RESULTS_DIR
 OUT = config.OUT_DIR
@@ -45,7 +46,11 @@ def exists(stage_file):
 
 def load(stage_file, stage=None):
     """Load a results JSONL, dropping resume sentinels. Optionally filter to
-    one `stage` value (files can hold several sub-stages)."""
+    one `stage` value (files can hold several sub-stages).
+
+    Each record's optimisation direction is corrected for the benchmark
+    suite's known metadata errors (see `benchmark_errata.py`); the recorded
+    value is kept in `kind_recorded`."""
     recs = []
     with open(RESULTS / f"{stage_file}.jsonl") as f:
         for line in f:
@@ -56,7 +61,7 @@ def load(stage_file, stage=None):
             if r.get("status") == "skipped-empty":
                 continue
             if stage is None or r.get("stage") == stage:
-                recs.append(r)
+                recs.append(benchmark_errata.correct(r))
     return recs
 
 # ---------------------------------------------------------------- globals join
@@ -92,7 +97,7 @@ def globals_of(problem):
 
 
 def kind_of(problem):
-    return _meta(problem).get("kind")
+    return benchmark_errata.kind(problem, _meta(problem).get("kind"))
 
 
 def native_class(problem):

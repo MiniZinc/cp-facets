@@ -40,6 +40,7 @@ import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+import benchmark_errata
 import config
 import inject
 
@@ -326,10 +327,13 @@ def model_of(problem):
 
 
 def kind_of(problem):
+    """Optimisation direction from metadata.json, corrected for the suite's
+    known metadata errors (see benchmark_errata.py)."""
     try:
-        return json.loads((BENCH / problem / "metadata.json").read_text()).get("kind")
+        recorded = json.loads((BENCH / problem / "metadata.json").read_text()).get("kind")
     except Exception:
-        return None
+        recorded = None
+    return benchmark_errata.kind(problem, recorded)
 
 
 def all_problems():
@@ -801,6 +805,12 @@ def do_band(problem, data, core):
     # and the incumbent would otherwise read as absent.
     okey = f"opt|{problem}|{data.stem}"
     dopt = inject.load(path)
+    # The flattened model's own solve method is authoritative: the band's
+    # constraint sense comes from it (inject_objective_band), so its bound must
+    # too, or the two end up on opposite sides of the optimum.
+    method = dopt.get("solve", {}).get("method")
+    if method in ("minimize", "maximize"):
+        kind = "min" if method == "minimize" else "max"
     objvar = inject.expose_objective(dopt)
     if objvar is None:
         out.append({"key": okey, "stage": "optimise", "problem": problem,

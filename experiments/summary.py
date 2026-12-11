@@ -13,13 +13,15 @@ import math
 import statistics
 import collections
 
+import benchmark_errata
 import config
 
 R = str(config.RESULTS_DIR)
 
 
 def load(name, stage=None):
-    recs = [json.loads(l) for l in open(f"{R}/{name}.jsonl")]
+    recs = [benchmark_errata.correct(json.loads(l))
+            for l in open(f"{R}/{name}.jsonl")]
     return [r for r in recs if stage is None or r.get("stage") == stage]
 
 

@@ -3,12 +3,13 @@
 import collections
 import json
 
+import benchmark_errata
 import config
 
 R = str(config.RESULTS_DIR)
 cov = {(r["problem"], r["instance"]): r
        for r in map(json.loads, open(f"{R}/coverage.jsonl"))}
-band = [json.loads(l) for l in open(f"{R}/band.jsonl")]
+band = [benchmark_errata.correct(json.loads(l)) for l in open(f"{R}/band.jsonl")]
 
 opt = [r for r in band if r["stage"] == "optimise"]
 print(f"=== band stage-1 (optimise, 300s, -f): {len(opt)} records ===")
