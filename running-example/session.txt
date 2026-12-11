@@ -1,0 +1,51 @@
+# --- Classification and weights on the full instance (paper: facets, weights)
+list
+weights
+# --- Step 1: leave the small van at home (paper: navigation step)
+assert 0 false
+why
+# --- Step 2a: keep customers A and D together
+assert 1
+status
+# --- Want C and F together: blocked on this track (paper: redirection)
+assert 2
+# --- Redirection: dropping the FIRST step (not the last) makes it possible
+reset
+assert 1
+assert 2
+solution
+# --- Step 2b instead: split customers A and D -> one plan left
+reset
+assert 0 false
+assert 1 false
+status
+# --- Want A and F apart (not same_AF): blocked; two different redirections exist
+assert 3 false
+reset
+assert 0 false
+assert 3 false
+solution
+reset
+assert 1 false
+assert 3 false
+status
+# --- Interval facet on cost (paper: interval facets, near-optimal band)
+reset
+assert cost <= 20
+reset
+assert cost <= 22
+list
+reset
+assert cost <= 26
+list
+# --- The price of a property: what does same_CF cost?
+reset
+assert 2
+list
+reset
+assert 3
+list
+# --- Partially satisfied soft constraint: spread
+reset
+assert spread <= 0
+list

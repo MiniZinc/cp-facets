@@ -1,0 +1,146 @@
+INSTANCE  demand={'A': 2, 'B': 1, 'C': 1, 'D': 3, 'E': 1, 'F': 6} cap={1: 8, 2: 6, 3: 2} pos={'A': 3, 'B': 6, 'C': 1, 'D': 2, 'E': 2, 'F': 7}
+          14 solutions (of 3^6 = 729 assignments)
+
+SOLUTION TABLE (van of customers A..F; sorted by cost)
+      veh      use_v3 same_AD same_CF same_AF F_on_v1 same_BE  use_v2 same_DF alldiff   cost  spread
+  S1  212211        0       1       0       0       1       1       1       0       0     20      2
+  S2  213211        1       1       0       0       1       1       1       0       0     22      1
+  S3  312211        1       0       0       0       1       1       1       0       0     24      1
+  S4  111112        0       1       0       0       0       1       1       0       0     26      2
+  S5  122221        0       0       0       1       1       1       1       0       0     26      1
+  S6  113112        1       1       0       0       0       1       1       0       0     28      1
+  S7  123221        1       0       0       1       1       1       1       0       1     28      0
+  S8  132231        1       0       0       1       1       1       1       0       0     30      1
+  S9  131132        1       1       0       0       0       1       1       0       0     32      2
+  S10 231231        1       1       1       0       1       1       1       0       0     32      1
+  S11 232231        1       1       0       0       1       1       1       0       0     32      2
+  S12 311112        1       0       0       0       0       1       1       0       0     32      1
+  S13 321221        1       0       1       0       1       1       1       0       1     32      0
+  S14 322221        1       0       0       0       1       1       1       0       0     32      1
+
+CLASSIFICATION of all candidates on the full instance
+  use_v3       facet
+  same_AD      facet
+  same_CF      facet
+  same_AF      facet
+  F_on_v1      facet
+  same_BE      forced-true
+  use_v2       forced-true
+  same_DF      forced-false
+  alldiff_ACD  facet
+
+NAVIGATION STEPS on the core facets (solutions after asserting the literal)
+  use_v3        -> {S2, S3, S6, S7, S8, S9, S10, S11, S12, S13, S14}
+  ¬use_v3       -> {S1, S4, S5}
+  same_AD       -> {S1, S2, S4, S6, S9, S10, S11}
+  ¬same_AD      -> {S3, S5, S7, S8, S12, S13, S14}
+  same_CF       -> {S10, S13}
+  ¬same_CF      -> {S1, S2, S3, S4, S5, S6, S7, S8, S9, S11, S12, S14}
+  same_AF       -> {S5, S7, S8}
+  ¬same_AF      -> {S1, S2, S3, S4, S6, S9, S10, S11, S12, S13, S14}
+  F_on_v1       -> {S1, S2, S3, S5, S7, S8, S10, S11, S13, S14}
+  ¬F_on_v1      -> {S4, S6, S9, S12}
+
+FACET-COUNTING WEIGHTS over the core facets: w(l) = |F| - |F after l|
+  use_v3: 1 (closes use_v3)   |   ¬use_v3: 2 (closes use_v3, same_CF)
+  same_AD: 2 (closes same_AD, same_AF)   |   ¬same_AD: 1 (closes same_AD)
+  same_CF: 4 (closes use_v3, same_CF, same_AF, F_on_v1)   |   ¬same_CF: 1 (closes same_CF)
+  same_AF: 4 (closes same_AD, same_CF, same_AF, F_on_v1)   |   ¬same_AF: 1 (closes same_AF)
+  F_on_v1: 1 (closes F_on_v1)   |   ¬F_on_v1: 3 (closes same_CF, same_AF, F_on_v1)
+
+STORYLINE
+  Step 1  assert ¬use_v3        -> {S1, S4, S5}; open now ['same_AD', 'same_AF', 'F_on_v1']
+          classification: {'use_v3': 'forced-false', 'same_AD': 'facet', 'same_CF': 'forced-false', 'same_AF': 'facet', 'F_on_v1': 'facet'}
+  Step 2a assert same_AD        -> {S1, S4}; open now ['F_on_v1']
+          want same_CF: <¬use_v3, same_AD, same_CF> -> {}
+            keep ['¬use_v3'] + same_CF -> {}
+            keep ['same_AD'] + same_CF -> {S10}
+            keep [] + same_CF -> {S10, S13}
+  Step 2b assert ¬same_AD       -> {S5}; open now []
+          want ¬same_AF: <¬use_v3, ¬same_AD, ¬same_AF> -> {}
+            keep ['¬use_v3'] + ¬same_AF -> {S1, S4}
+            keep ['¬same_AD'] + ¬same_AF -> {S3, S12, S13, S14}
+            keep [] + ¬same_AF -> {S1, S2, S3, S4, S6, S9, S10, S11, S12, S13, S14}
+
+INTERVAL FACETS
+  cost: values [20, 22, 24, 26, 28, 30, 32], range [20,32], open chain literals [cost <= k] for k in 20..31
+     cost <= 20: {S1}   |   cost >= 21: {S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14}
+     cost <= 21: {S1}   |   cost >= 22: {S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14}
+     cost <= 22: {S1, S2}   |   cost >= 23: {S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14}
+     cost <= 23: {S1, S2}   |   cost >= 24: {S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14}
+     cost <= 24: {S1, S2, S3}   |   cost >= 25: {S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14}
+     cost <= 25: {S1, S2, S3}   |   cost >= 26: {S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14}
+     cost <= 26: {S1, S2, S3, S4, S5}   |   cost >= 27: {S6, S7, S8, S9, S10, S11, S12, S13, S14}
+     cost <= 27: {S1, S2, S3, S4, S5}   |   cost >= 28: {S6, S7, S8, S9, S10, S11, S12, S13, S14}
+     cost <= 28: {S1, S2, S3, S4, S5, S6, S7}   |   cost >= 29: {S8, S9, S10, S11, S12, S13, S14}
+     cost <= 29: {S1, S2, S3, S4, S5, S6, S7}   |   cost >= 30: {S8, S9, S10, S11, S12, S13, S14}
+     cost <= 30: {S1, S2, S3, S4, S5, S6, S7, S8}   |   cost >= 31: {S9, S10, S11, S12, S13, S14}
+     cost <= 31: {S1, S2, S3, S4, S5, S6, S7, S8}   |   cost >= 32: {S9, S10, S11, S12, S13, S14}
+  spread: values [0, 1, 2], range [0,2], open chain literals [spread <= k] for k in 0..1
+     spread <= 0: {S7, S13}   |   spread >= 1: {S1, S2, S3, S4, S5, S6, S8, S9, S10, S11, S12, S14}
+     spread <= 1: {S2, S3, S5, S6, S7, S8, S10, S12, S13, S14}   |   spread >= 2: {S1, S4, S9, S11}
+
+NEAR-OPTIMAL BAND (cost <= opt + t): open core facets
+  cost <= 20 (  0% over opt):  1 solutions, open []
+  cost <= 22 ( 10% over opt):  2 solutions, open ['use_v3']
+  cost <= 24 ( 20% over opt):  3 solutions, open ['use_v3', 'same_AD']
+  cost <= 26 ( 30% over opt):  5 solutions, open ['use_v3', 'same_AD', 'same_AF', 'F_on_v1']
+  cost <= 28 ( 40% over opt):  7 solutions, open ['use_v3', 'same_AD', 'same_AF', 'F_on_v1']
+  cost <= 30 ( 50% over opt):  8 solutions, open ['use_v3', 'same_AD', 'same_AF', 'F_on_v1']
+  cost <= 32 ( 60% over opt): 14 solutions, open ['use_v3', 'same_AD', 'same_CF', 'same_AF', 'F_on_v1']
+
+CHEAPEST PLAN UNDER EACH LITERAL (lower end of the cost interval)
+  use_v3        cost range [22, 32]
+  ¬use_v3       cost range [20, 26]
+  same_AD       cost range [20, 32]
+  ¬same_AD      cost range [24, 32]
+  same_CF       cost range [32, 32]
+  ¬same_CF      cost range [20, 32]
+  same_AF       cost range [26, 30]
+  ¬same_AF      cost range [20, 32]
+  F_on_v1       cost range [20, 32]
+  ¬F_on_v1      cost range [26, 32]
+
+WEIGHTS AFTER ADDING THE STRUCTURAL CANDIDATE alldiff_ACD
+  (same solutions, one more facet: weights are relative to the candidate set)
+  use_v3       true 1  false 3
+  same_AD      true 3  false 1
+  same_CF      true 4  false 1
+  same_AF      true 4  false 1
+  F_on_v1      true 1  false 4
+  alldiff_ACD  true 4  false 1
+
+ALGORITHM 1 (ComputeFacets with harvesting), initial solution S1
+  witness policy 'best': 7 solver calls (naive: 16)
+     Solve(I) -> S1
+     Solve(I + use_v3) -> S7  harvests same_AF, use_v3, ¬same_AD
+     Solve(I + same_CF) -> S10  harvests same_CF
+     Solve(I + ¬F_on_v1) -> S4  harvests ¬F_on_v1
+     Solve(I + ¬same_BE) -> UNSAT  => same_BE forced-true
+     Solve(I + ¬use_v2) -> UNSAT  => use_v2 forced-true
+     Solve(I + same_DF) -> UNSAT  => same_DF forced-false
+  witness policy 'first': 9 solver calls (naive: 16)
+     Solve(I) -> S1
+     Solve(I + use_v3) -> S2  harvests use_v3
+     Solve(I + ¬same_AD) -> S3  harvests ¬same_AD
+     Solve(I + same_CF) -> S10  harvests same_CF
+     Solve(I + same_AF) -> S5  harvests same_AF
+     Solve(I + ¬F_on_v1) -> S4  harvests ¬F_on_v1
+     Solve(I + ¬same_BE) -> UNSAT  => same_BE forced-true
+     Solve(I + ¬use_v2) -> UNSAT  => use_v2 forced-true
+     Solve(I + same_DF) -> UNSAT  => same_DF forced-false
+
+ALGORITHM 3 (IntervalMin on cost), lo = 0, hi = cost of the first solution
+  5 probes, u = 20
+     Solve(I) -> S14 (cost 32); lo=0 hi=32
+     Solve(I + cost<=16) -> UNSAT; lo=17
+     Solve(I + cost<=24) -> S3 (cost 24); hi=24
+     Solve(I + cost<=20) -> S1 (cost 20); hi=20
+     Solve(I + cost<=18) -> UNSAT; lo=19
+     Solve(I + cost<=19) -> UNSAT; lo=20
+  4 probes, u = 20
+     Solve(I) -> S3 (cost 24); lo=0 hi=24
+     Solve(I + cost<=12) -> UNSAT; lo=13
+     Solve(I + cost<=18) -> UNSAT; lo=19
+     Solve(I + cost<=21) -> S1 (cost 20); hi=20
+     Solve(I + cost<=19) -> UNSAT; lo=20
